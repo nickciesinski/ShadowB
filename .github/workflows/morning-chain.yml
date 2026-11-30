@@ -7,7 +7,7 @@ name: Slate Build — Stats → Odds → Predictions
 #   - 5 AM PT the next day:     the final "place these bets" card
 #
 # Those are two deliverables at two times, so they are two jobs. This one builds
-# the slate early enough that evening-digest.yml (04:00 UTC = 9 PM PDT) has
+# the slate early enough that evening-digest.yml (9 PM PT; this runs 7 PM PT) has
 # something to show. The "place these bets" email is final-card.yml at 05:50 UTC.
 # Folding the email in here is what put Nick's bet card at 8 PM the night before.
 #

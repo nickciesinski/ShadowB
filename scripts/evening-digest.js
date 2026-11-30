@@ -6,7 +6,7 @@
  * WHY THIS EXISTS
  * ---------------
  * The bettor (Nick) wakes up too late to place the morning EPL slate. This job
- * runs at ~9:30pm PT (GitHub Actions cron '30 4 * * *' UTC) and emails the full
+ * runs at ~9pm PT (Vercel Cron, PT-gated; see web/vercel.json) and emails the full
  * slate of picks for TOMORROW, across every league in the shared ledger — so the
  * bets can be reviewed the night before and the earliest available lines are the
  * ones captured.

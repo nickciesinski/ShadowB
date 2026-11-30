@@ -5,10 +5,11 @@ name: Evening Digest — Tomorrow's Picks Email
 # are captured. This is Nick's 9 PM PT "show me as many lines as possible"
 # checkpoint.
 #
-# Dispatched by Vercel Cron at 04:00 UTC = 21:00 PDT (UTC-7) / 20:00 PST.
-# The slate build is dispatched two hours earlier (02:00 UTC) and lands by
-# 02:59 UTC at the latest, so the US rows always exist by the time this reads
-# them — the race that used to make this show a short card is gone.
+# Dispatched by Vercel Cron at 9 PM PT all year (lands 9:00-9:59): listed at
+# both 04:00 and 05:00 UTC in web/vercel.json, and /api/cron/slate runs only the
+# one that falls in 9 PM Pacific (?ptHour=21). Until 2026-11-30 it was 04:00 UTC
+# only, which became 8 PM once clocks fell back, before most lines were up.
+# The slate build runs at 7 PM PT the same way, so the US rows exist by now.
 on:
   # 2026-08-31 — no `schedule:` here on purpose. GitHub delivered this
   # workflow anywhere from 39 min to 13.6 h after its cron; Vercel Cron now

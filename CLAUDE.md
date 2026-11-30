@@ -64,7 +64,7 @@ Nick stopped using the app because it was slow to open and filters hid picks
   name what's folded.
 - **No background downloads for tabs Nick can't see** (e.g. hidden Props tab).
 - **Nightly app check** (`scripts/app-check.js`, `.github/workflows/app-check.yml`,
-  started by Vercel Cron at 03:30 UTC) opens the live app before the 9 PM PT
+  started by Vercel Cron at 8 PM PT) opens the live app before the 9 PM PT
   window and emails Nick only if it's slow, filtered, or a game is missing
   ML/spread/total. If you change the app's tabs, filters or selectors, update
   that script so it doesn't false-alarm — and run it (`node

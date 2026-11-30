@@ -39,6 +39,22 @@ export async function GET(request) {
     return NextResponse.json({ ok: false, error: `workflow not allowed: ${workflow}` }, { status: 400 });
   }
 
+  // 2026-11-30 — Pacific-time gate. Vercel cron only speaks UTC, so a fixed
+  // "9 PM PT" job drifted to 8 PM when clocks fell back. Each evening job is now
+  // listed twice in vercel.json (once per UTC offset) with ?ptHour=N, and only
+  // the copy that lands in hour N Pacific actually starts the workflow. Vercel
+  // fires within the scheduled hour, so this holds all year. No ptHour = always run.
+  const ptHourParam = url.searchParams.get('ptHour');
+  if (ptHourParam !== null) {
+    const want = Number(ptHourParam);
+    const nowPt = Number(new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23',
+    }).format(new Date()));
+    if (nowPt !== want) {
+      return NextResponse.json({ ok: true, workflow, skipped: `PT hour is ${nowPt}, runs at ${want}` });
+    }
+  }
+
   try {
     const res = await fetch(
       `https://api.github.com/repos/${REPO}/actions/workflows/${workflow}/dispatches`,
