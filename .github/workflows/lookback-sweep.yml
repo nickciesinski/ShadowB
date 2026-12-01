@@ -1,0 +1,59 @@
+name: Weekly Look-back Weight Sweep (suggest-only)
+
+# "What weights would have done better?" — replays every graded pick under
+# thousands of weight sets and keeps only those that win on picks they never
+# saw (see scripts/lookback-sweep.js). NEVER changes weights. Writes
+# lookback-reports/<date>.md; on the Sunday run also tracks streaks in
+# lookback-reports/state.json and emails Nick only when a change has held up
+# 3+ weeks in a row.
+on:
+  schedule:
+    # Sunday 15:10 UTC (7:10 AM PT), after Saturday's games are graded.
+    - cron: '10 15 * * 0'
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'First pick date to include (YYYY-MM-DD)'
+        required: false
+        default: '2026-10-01'
+      configs:
+        description: 'Random weight sets per market'
+        required: false
+        default: '1500'
+
+permissions:
+  contents: write
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history: replays use the weights in force on each pick's day
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: Run look-back sweep
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
+        run: |
+          ARGS="--since ${{ github.event.inputs.since || '2026-10-01' }} --configs ${{ github.event.inputs.configs || '1500' }}"
+          if [ "${{ github.event_name }}" = "schedule" ]; then ARGS="$ARGS --weekly"; fi
+          node scripts/lookback-sweep.js $ARGS
+      - name: Commit report
+        run: |
+          git config user.name "shadow-bets-bot"
+          git config user.email "shadow-bets-bot@users.noreply.github.com"
+          git add lookback-reports/
+          git diff --cached --quiet && echo "No report change" && exit 0
+          git commit -m "Look-back sweep — $(date +%Y-%m-%d) [skip ci]"
+          git pull --rebase origin main
+          git push

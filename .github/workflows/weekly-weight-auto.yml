@@ -1,8 +1,9 @@
 name: Weekly Weight Auto-Optimizer
 on:
-  schedule:
-    # Run Sunday at 2:00 PM UTC (10:00 AM ET) — after trigger14 has graded Saturday's games
-    - cron: '0 14 * * 0'
+  # 2026-12-01 — schedule removed. It failed every Sunday since at least
+  # 2026-11-15, ran dry anyway, and trained on the old Google Sheet mirror.
+  # Replaced by lookback-sweep.yml (suggest-only, Supabase picks, unseen-pick
+  # tests). Manual runs now default to a dry run: weights change only on purpose.
   workflow_dispatch:
     inputs:
       days:
@@ -12,7 +13,7 @@ on:
       dry_run:
         description: 'Dry run (analyze but do not apply)'
         required: false
-        default: 'false'
+        default: 'true'
       force:
         description: 'Force apply even if below threshold'
         required: false
