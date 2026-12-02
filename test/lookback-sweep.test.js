@@ -57,3 +57,11 @@ test('pure noise: hindsight-best set does not keep winning on unseen picks', () 
   const c = sweepCell(out, 'NBA', 'spread', tl(w), 300, 42);
   assert.ok(!(c.honestyMean > 5), `honesty ${c.honestyMean}`);
 });
+
+test('closing-line score: a flipped side gets the opposite of the logged CLV', () => {
+  const { playOne } = require('../scripts/lookback-sweep');
+  const r = { x: 5, q: 3, oldAdj: 0, pickedA: true, aSideWon: true, pickDec: 1.9, market: 'spread', clv: 0.02 };
+  assert.strictEqual(playOne(r, 0).clv, 0.02);       // same side
+  assert.strictEqual(playOne(r, -4).clv, -0.02);     // pushed below the line -> other side
+  assert.strictEqual(playOne({ ...r, clv: null }, 0).clv, null);
+});

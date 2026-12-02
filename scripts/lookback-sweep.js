@@ -30,7 +30,12 @@
 //   folds count ("survivors"). The weekly run also keeps a streak: a set is
 //   flagged only after surviving several weekly runs in a row.
 //
-// Scoring is flat 1 unit per pick (stake sizes are left out on purpose).
+// Two scorecards (2026-12-02):
+//   CLOSING LINE (primary): did the side beat the closing price? From the
+//     logged clv_prob_delta (picked side); a flipped side gets the opposite.
+//     Converges far faster than wins/losses, so it is what the weekly streak
+//     and email follow first.
+//   RESULTS: flat 1 unit per pick (stake sizes are left out on purpose).
 //   Same side as logged: the logged price. Flipped spread/total: -110.
 //   Flipped moneyline: priced from the market's chance with a typical vig.
 //
@@ -192,6 +197,7 @@ function toRecord(row, feat, league, market, tl) {
     aSideWon: pickedA ? pickWon : !pickWon,
     pickDec: decimalFromAmerican(row.odds),
     mpPicked: mp > 0 && mp < 1 ? mp : null,
+    clv: row.clv_prob_delta == null || !Number.isFinite(Number(row.clv_prob_delta)) ? null : Number(row.clv_prob_delta),
   };
 }
 
@@ -204,7 +210,9 @@ function playOne(r, newAdj) {
   if (pickA === r.pickedA) dec = r.pickDec || DEC_110;
   else if (r.market === 'moneyline' && r.mpPicked) dec = 1 / ((1 - r.mpPicked) * ML_VIG);
   else dec = DEC_110;
-  return { won, profit: won ? dec - 1 : -1, flipped: pickA !== r.pickedA };
+  const flipped = pickA !== r.pickedA;
+  const clv = r.clv == null ? null : (flipped ? -r.clv : r.clv);
+  return { won, profit: won ? dec - 1 : -1, flipped, clv };
 }
 
 // ── Weight sets to try ──────────────────────────────────────────
@@ -251,12 +259,16 @@ function newAdjs(records, cfg, curW, curDamp, league, market) {
   return records.map(r => toAdj(scoreMarket(r.features, w), league) * curDamp * cfg.damp);
 }
 function score(records, adjs, idx) {
-  let n = 0, wins = 0, profit = 0, flips = 0;
+  let n = 0, wins = 0, profit = 0, flips = 0, clvSum = 0, nClv = 0;
   for (const i of idx) {
     const o = playOne(records[i], adjs[i]);
     n++; if (o.won) wins++; profit += o.profit; if (o.flipped) flips++;
+    if (o.clv != null) { clvSum += o.clv; nClv++; }
   }
-  return { n, winPct: n ? (wins / n) * 100 : NaN, roi: n ? (profit / n) * 100 : NaN, flipPct: n ? (flips / n) * 100 : NaN };
+  return {
+    n, winPct: n ? (wins / n) * 100 : NaN, roi: n ? (profit / n) * 100 : NaN, flipPct: n ? (flips / n) * 100 : NaN,
+    clv: nClv ? (clvSum / nClv) * 100 : NaN, nClv, // percentage points per pick
+  };
 }
 
 // ── One league x market ─────────────────────────────────────────
@@ -271,32 +283,59 @@ function sweepCell(records, league, market, tl, nRandom, seed) {
   const results = configs.map((c, ci) => ({ cfg: c, all: score(records, adjs[ci], all) }));
   const cur = results[0].all;
 
-  // Walk-forward folds: the last N_FOLDS blocks of TEST_DAYS are the unseen
-  // tests; each is chosen on everything before it.
-  const dates = [...new Set(records.map(r => r.date))].sort();
-  const last = dates[dates.length - 1];
-  const folds = [];
-  for (let f = N_FOLDS; f >= 1; f--) {
-    const end = addDays(last, -(f - 1) * TEST_DAYS);   // inclusive
-    const start = addDays(end, -(TEST_DAYS - 1));
-    const train = all.filter(i => records[i].date < start);
-    const test = all.filter(i => records[i].date >= start && records[i].date <= end);
-    if (train.length < MIN_TRAIN || test.length < MIN_TEST) continue;
-    const curTrain = score(records, adjs[0], train).roi;
-    const trainRes = configs.map((c, ci) => ({ ci, lift: score(records, adjs[ci], train).roi - curTrain }));
-    const ranked = trainRes.filter(t => t.ci !== 0).sort((a, b) => b.lift - a.lift);
-    const curTest = score(records, adjs[0], test).roi;
-    const testLift = {};
-    for (let ci = 1; ci < configs.length; ci++) testLift[ci] = score(records, adjs[ci], test).roi - curTest;
-    folds.push({
-      start, end, nTrain: train.length, nTest: test.length,
-      top: new Set(ranked.slice(0, TOP_K).map(t => t.ci)),
-      winner: ranked[0] && { ci: ranked[0].ci, trainLift: ranked[0].lift, testLift: testLift[ranked[0].ci] },
-      testLift,
-    });
-  }
+  const wf = { roi: walkForward(records, configs, adjs, all, 'roi'), clv: walkForward(records, configs, adjs, all, 'clv') };
+  const bestLookback = results.slice(1).sort((a, b) => b.all.roi - a.all.roi).slice(0, 5);
 
-  let survivors = [];
+  const pack = (w) => ({
+    folds: w.folds, honestyMean: w.honestyMean,
+    survivors: w.survivors.slice(0, 10).map(x => ({
+      key: cfgKey(configs[x.ci]), name: configs[x.ci].name, desc: describe(configs[x.ci], curW),
+      meanTestLift: x.mean, foldsWon: x.pos, nFolds: w.folds.length, all: results[x.ci].all,
+      mods: configs[x.ci].mods, damp: configs[x.ci].damp,
+    })),
+  });
+  const roi = pack(wf.roi);
+  return {
+    league, market, n: records.length, asPicked, cur,
+    folds: roi.folds, honestyMean: roi.honestyMean, survivors: roi.survivors, // results scorecard
+    clv: pack(wf.clv),                                                         // closing-line scorecard
+    bestLookback: bestLookback.map(b => ({ desc: describe(b.cfg, curW), all: b.all })),
+    nConfigs: configs.length,
+  };
+}
+/**
+ * Walk-forward folds for one scorecard: the last N_FOLDS blocks of TEST_DAYS
+ * are the unseen tests; each is chosen on everything before it. For the
+ * closing-line card only picks with a recorded close count toward the minimums.
+ */
+function walkForward(records, configs, adjs, all, metric) {
+  const val = (ci, idx) => score(records, adjs[ci], idx)[metric];
+  const usable = metric === 'clv' ? all.filter(i => records[i].clv != null) : all;
+  const folds = [];
+  if (usable.length) {
+    const dates = [...new Set(usable.map(i => records[i].date))].sort();
+    const last = dates[dates.length - 1];
+    for (let f = N_FOLDS; f >= 1; f--) {
+      const end = addDays(last, -(f - 1) * TEST_DAYS);   // inclusive
+      const start = addDays(end, -(TEST_DAYS - 1));
+      const train = usable.filter(i => records[i].date < start);
+      const test = usable.filter(i => records[i].date >= start && records[i].date <= end);
+      if (train.length < MIN_TRAIN || test.length < MIN_TEST) continue;
+      const curTrain = val(0, train);
+      const ranked = configs.map((c, ci) => ({ ci, lift: val(ci, train) - curTrain }))
+        .filter(t => t.ci !== 0).sort((a, b) => b.lift - a.lift);
+      const curTest = val(0, test);
+      const testLift = {};
+      for (let ci = 1; ci < configs.length; ci++) testLift[ci] = val(ci, test) - curTest;
+      folds.push({
+        start, end, nTrain: train.length, nTest: test.length,
+        top: new Set(ranked.slice(0, TOP_K).map(t => t.ci)),
+        winner: ranked[0] && { ci: ranked[0].ci, trainLift: ranked[0].lift, testLift: testLift[ranked[0].ci] },
+        testLift,
+      });
+    }
+  }
+  const survivors = [];
   if (folds.length >= 2) {
     for (let ci = 1; ci < configs.length; ci++) {
       const inTop = folds.filter(f => f.top.has(ci)).length;
@@ -309,17 +348,7 @@ function sweepCell(records, league, market, tl, nRandom, seed) {
   }
   const honesty = folds.filter(f => f.winner).map(f => f.winner.testLift);
   const honestyMean = honesty.length ? honesty.reduce((a, b) => a + b, 0) / honesty.length : NaN;
-  const bestLookback = results.slice(1).sort((a, b) => b.all.roi - a.all.roi).slice(0, 5);
-
-  return {
-    league, market, n: records.length, asPicked, cur, folds, honestyMean,
-    survivors: survivors.slice(0, 10).map(s => ({
-      key: cfgKey(configs[s.ci]), name: configs[s.ci].name, desc: describe(configs[s.ci], curW),
-      meanTestLift: s.mean, foldsWon: s.pos, nFolds: folds.length, all: results[s.ci].all,
-    })),
-    bestLookback: bestLookback.map(b => ({ desc: describe(b.cfg, curW), all: b.all })),
-    nConfigs: configs.length,
-  };
+  return { folds, survivors, honestyMean };
 }
 function addDays(iso, d) {
   const t = new Date(`${iso}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + d);
@@ -327,46 +356,56 @@ function addDays(iso, d) {
 }
 
 // ── Report ──────────────────────────────────────────────────────
+// Each scorecard: where its numbers live on a cell, and how to print them.
+const CARDS = [
+  { id: 'clv', title: 'Closing line', unit: ' pts', get: c => c.clv, cur: x => x.clv,
+    note: 'percentage points of win chance gained vs the closing price, per pick' },
+  { id: 'roi', title: 'Results', unit: '%', get: c => c, cur: x => x.roi,
+    note: 'profit per 1-unit bet' },
+];
+
 function buildMarkdown(cells, meta, flagged) {
   const L = [];
   L.push(`# Look-back weight sweep — ${meta.today}`, '');
-  L.push(`Graded picks since **${meta.since}**, ${meta.nConfigs} weight sets tried per market. Flat 1 unit per pick. Report only — no weights were changed.`, '');
-  L.push('**How to read this.** "Looked best in hindsight" is what you get by checking every weight set against all past picks; with this many sets some always look great by luck. The real test is **unseen picks**: each set is chosen on older picks and judged on the next 10 days it never saw, three times over. A set only counts if it wins there in most of those tests.', '');
+  L.push(`Graded picks since **${meta.since}**, ${meta.nConfigs} weight sets tried per market. Report only — no weights were changed.`, '');
+  L.push('**How to read this.** Each weight set is chosen on older picks and judged on the next 10 days of picks it never saw, three times over. It only counts ("held up") if it wins in most of those tests. Two scorecards: **closing line** (did the side beat the closing price — settles fast) and **results** (flat 1 unit per pick — needs far more picks).', '');
   L.push('## Summary', '');
   for (const c of cells) {
     if (c.skip) { L.push(`- ${c.league} ${c.market}: ${c.skip}`); continue; }
-    const hon = Number.isFinite(c.honestyMean)
-      ? ` Hindsight-best set on unseen picks: ${sgn(c.honestyMean)}% per bet vs today's weights.` : '';
-    const surv = c.survivors.length
-      ? `**${c.survivors.length} set(s) held up on unseen picks** (best: ${sgn(c.survivors[0].meanTestLift)}% per bet).`
-      : 'nothing held up on unseen picks.';
-    L.push(`- ${c.league} ${c.market} (${c.n} picks): today's weights ${sgn(c.cur.roi)}% per bet; ${surv}${hon}`);
+    const parts = CARDS.map(card => {
+      const w = card.get(c);
+      const held = w.survivors.length ? `**${w.survivors.length} held up** (best ${sgn(w.survivors[0].meanTestLift)}${card.unit})` : 'nothing held up';
+      const tests = w.folds.length < 2 ? ' (too few for unseen tests)' : '';
+      return `${card.title.toLowerCase()}: today ${sgn(card.cur(c.cur))}${card.unit}, ${held}${tests}`;
+    });
+    L.push(`- ${c.league} ${c.market} (${c.n} picks, ${c.cur.nClv} with a close): ${parts.join('; ')}`);
   }
   if (flagged.length) {
     L.push('', `## Flagged — held up ${STREAK_TO_FLAG}+ weekly runs in a row`, '');
-    for (const f of flagged) L.push(`- ${f.cell}: ${f.desc} (${f.streak} weeks)`);
+    for (const f of flagged) L.push(`- ${f.cell} (${f.card}): ${f.desc} (${f.streak} weeks)`);
   }
   L.push('');
   for (const c of cells) {
     L.push(`## ${c.league} ${c.market}`, '');
     if (c.skip) { L.push(c.skip, ''); continue; }
-    L.push(`Replayed picks: ${c.n}. As actually picked: ${r1(c.asPicked.winPct)}% wins, ${sgn(c.asPicked.roi)}% per bet. With today's weights: ${r1(c.cur.winPct)}% wins, ${sgn(c.cur.roi)}% per bet.`, '');
-    if (c.folds.length) {
-      L.push('| Unseen test | Picks (older / unseen) | Hindsight-best set: older picks | Same set: unseen picks |', '|---|---|---|---|');
-      for (const f of c.folds) {
-        L.push(`| ${f.start} → ${f.end} | ${f.nTrain} / ${f.nTest} | ${f.winner ? sgn(f.winner.trainLift) : '—'}% | ${f.winner ? sgn(f.winner.testLift) : '—'}% |`);
+    L.push(`Replayed picks: ${c.n}. As actually picked: ${r1(c.asPicked.winPct)}% wins, ${sgn(c.asPicked.roi)}% per bet, ${sgn(c.asPicked.clv)} pts vs close. With today's weights: ${r1(c.cur.winPct)}% wins, ${sgn(c.cur.roi)}% per bet, ${sgn(c.cur.clv)} pts vs close.`, '');
+    for (const card of CARDS) {
+      const w = card.get(c);
+      L.push(`### ${card.title}`, '', `_${card.note}; vs today's weights on the same picks._`, '');
+      if (!w.folds.length) { L.push(`Not enough picks yet for unseen-pick tests (need ${MIN_TRAIN} older + ${MIN_TEST} per 10-day block).`, ''); continue; }
+      L.push('| Unseen test | Picks (older / unseen) | Hindsight-best set: older | Same set: unseen |', '|---|---|---|---|');
+      for (const f of w.folds) {
+        L.push(`| ${f.start} → ${f.end} | ${f.nTrain} / ${f.nTest} | ${f.winner ? sgn(f.winner.trainLift) : '—'}${card.unit} | ${f.winner ? sgn(f.winner.testLift) : '—'}${card.unit} |`);
       }
-      L.push('', '_Per bet, vs today\'s weights on the same picks. If the last column hovers around zero or below, looking back is finding luck, not signal._', '');
-    } else {
-      L.push(`Not enough picks yet for unseen-pick tests (need ${MIN_TRAIN} older + ${MIN_TEST} per 10-day block).`, '');
+      L.push('', '_If the last column hovers around zero or below, looking back is finding luck, not signal._', '');
+      if (w.survivors.length) {
+        L.push('**Held up on unseen picks:**', '', '| Change | Unseen, avg | Tests won | All picks (hindsight) |', '|---|---|---|---|');
+        for (const x of w.survivors) L.push(`| ${x.desc} | ${sgn(x.meanTestLift)}${card.unit} | ${x.foldsWon}/${x.nFolds} | ${r1(x.all.winPct)}% wins, ${sgn(x.all.roi)}%, ${sgn(x.all.clv)} pts |`);
+        L.push('');
+      }
     }
-    if (c.survivors.length) {
-      L.push('**Held up on unseen picks:**', '', '| Change | Unseen picks, avg per bet | Tests won | All picks (hindsight) |', '|---|---|---|---|');
-      for (const s of c.survivors) L.push(`| ${s.desc} | ${sgn(s.meanTestLift)}% | ${s.foldsWon}/${s.nFolds} | ${r1(s.all.winPct)}% wins, ${sgn(s.all.roi)}% |`);
-      L.push('');
-    }
-    L.push('<details><summary>Looked best in hindsight (not proof of anything)</summary>', '');
-    for (const b of c.bestLookback) L.push(`- ${b.desc}: ${r1(b.all.winPct)}% wins, ${sgn(b.all.roi)}% per bet`);
+    L.push('<details><summary>Looked best in hindsight on results (not proof of anything)</summary>', '');
+    for (const x of c.bestLookback) L.push(`- ${x.desc}: ${r1(x.all.winPct)}% wins, ${sgn(x.all.roi)}% per bet`);
     L.push('', '</details>', '');
   }
   return L.join('\n') + '\n';
@@ -379,13 +418,15 @@ function updateStreaks(state, cells, today) {
   const flagged = [];
   for (const c of cells) {
     if (c.skip) continue;
-    const id = `${c.league} ${c.market}`;
-    const before = prev[id] || {};
-    next[id] = {};
-    for (const s of c.survivors) {
-      const streak = (before[s.key] ? before[s.key].streak : 0) + 1;
-      next[id][s.key] = { streak, desc: s.desc, lastSeen: today };
-      if (streak >= STREAK_TO_FLAG) flagged.push({ cell: id, desc: s.desc, streak });
+    for (const card of CARDS) {
+      const id = `${c.league} ${c.market} | ${card.id}`;
+      const before = prev[id] || {};
+      next[id] = {};
+      for (const x of card.get(c).survivors) {
+        const streak = (before[x.key] ? before[x.key].streak : 0) + 1;
+        next[id][x.key] = { streak, desc: x.desc, lastSeen: today };
+        if (streak >= STREAK_TO_FLAG) flagged.push({ cell: `${c.league} ${c.market}`, card: card.title.toLowerCase(), desc: x.desc, streak });
+      }
     }
   }
   return { state: { updated: today, cells: next }, flagged };
@@ -398,7 +439,7 @@ async function emailFlagged(flagged, today) {
   const nodemailer = require('nodemailer');
   const esc = (x) => String(x).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const html = `<p><b>A weight change has beaten today's weights on unseen picks ${STREAK_TO_FLAG}+ weeks in a row:</b></p>
-<ul>${flagged.map(f => `<li>${esc(f.cell)}: ${esc(f.desc)} (${f.streak} weeks)</li>`).join('')}</ul>
+<ul>${flagged.map(f => `<li>${esc(f.cell)} (${esc(f.card)}): ${esc(f.desc)} (${f.streak} weeks)</li>`).join('')}</ul>
 <p style="color:#666">Nothing was changed. Full report: lookback-reports/${today}.md in the ShadowB repo.</p>
 <p style="color:#666">Paste this email into a Claude session to look into it.</p>`;
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD } });
@@ -432,7 +473,7 @@ async function main() {
   const sb = getClient();
   if (!sb) throw new Error('Supabase not configured');
   const picks = await fetchAll(sb, 'performance_log',
-    'pick_id, created_at, date, league, market, pick, line, odds, result, predicted_prob, market_prob',
+    'pick_id, created_at, date, league, market, pick, line, odds, result, predicted_prob, market_prob, clv_prob_delta',
     q => q.gte('date', since).in('result', ['W', 'L']).order('date', { ascending: true }));
   const feats = await fetchAll(sb, 'prediction_features',
     'pick_id, home_team, away_team, features',
@@ -481,6 +522,13 @@ async function main() {
   if (dryRun) return;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${today}.md`), md);
+  // Exact changes that held up, for applying by hand (rounded in the .md).
+  const held = cells.filter(c => !c.skip).map(c => ({
+    league: c.league, market: c.market,
+    clv: c.clv.survivors.map(x => ({ mods: x.mods, damp: x.damp, meanTestLift: x.meanTestLift, foldsWon: x.foldsWon })),
+    roi: c.survivors.map(x => ({ mods: x.mods, damp: x.damp, meanTestLift: x.meanTestLift, foldsWon: x.foldsWon })),
+  }));
+  fs.writeFileSync(path.join(dir, `${today}.json`), JSON.stringify(held, null, 2) + '\n');
   if (weekly) {
     fs.writeFileSync(statePath, JSON.stringify(newState, null, 2) + '\n');
     if (flagged.length) await emailFlagged(flagged, today);
