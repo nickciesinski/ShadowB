@@ -140,10 +140,17 @@ async function rollLastSeen() {
   if (!tickets || !tickets.length) return { updated: 0, reason: 'no_open_tickets' };
 
   let updated = 0, withOpp = 0, rescheduled = 0;
-  let sideMismatch = 0, lineMoved = 0, noQuote = 0;
+  let sideMismatch = 0, lineMoved = 0, noQuote = 0, noEventId = 0, started = 0;
+  // Compare against when the odds were captured, not now: a pre-game snapshot
+  // rolled after kickoff is still a valid pre-game price.
+  const snapMs = new Date(capturedAt).getTime();
 
   for (const t of tickets) {
-    if (!t.event_id) continue;
+    if (!t.event_id) { noEventId++; continue; }
+    // Started before this snapshot was taken: the feed no longer quotes it
+    // (commenceTimeFrom=now), so it keeps its last pre-game price. Counted
+    // apart from real misses.
+    if (t.commence_time && new Date(t.commence_time).getTime() <= snapMs) { started++; continue; }
     const oddsMarket = MARKET_MAP[t.market] || t.market;
     const outcome = sideOutcome(t.market, t.pick);
     const ticketLine = (t.market === 'moneyline' || t.line == null) ? null : Number(t.line);
@@ -214,7 +221,7 @@ async function rollLastSeen() {
       .eq('pick_id', t.pick_id);
     if (!error) updated++;
   }
-  return { updated, open: tickets.length, withOpp, rescheduled, sideMismatch, lineMoved, noQuote };
+  return { updated, open: tickets.length, withOpp, rescheduled, sideMismatch, lineMoved, noQuote, noEventId, started };
 }
 
 // Freeze open tickets whose game has started; compute CLV from open vs close.

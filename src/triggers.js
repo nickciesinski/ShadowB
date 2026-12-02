@@ -30,7 +30,7 @@ async function rollAfterOdds(label) {
   try {
     const clv = require('./clv');
     const rolled = await clv.rollLastSeen();
-    console.log(`[${label}] CLV roll: ${rolled.updated || 0}/${rolled.open || 0} open tickets updated (opp-side ${rolled.withOpp || 0})${rolled.rescheduled ? `, ${rolled.rescheduled} start time(s) moved` : ''}${rolled.reason ? ` — ${rolled.reason}` : ''}`);
+    console.log(`[${label}] CLV roll: ${rolled.updated || 0}/${rolled.open || 0} open tickets updated (opp-side ${rolled.withOpp || 0}); skipped: ${rolled.started || 0} already started, ${rolled.noQuote || 0} not quoted, ${rolled.noEventId || 0} no event id, ${rolled.sideMismatch || 0} side mismatch${rolled.rescheduled ? `, ${rolled.rescheduled} start time(s) moved` : ''}${rolled.reason ? ` — ${rolled.reason}` : ''}`);
   } catch (err) {
     console.warn(`[${label}] CLV roll failed (non-fatal): ${err.message}`);
   }
@@ -89,7 +89,7 @@ const TRIGGERS = {
     const rolled = await clv.rollLastSeen();
     const frozen = await clv.freezeClosedTickets();
     const graded = await clv.gradeClosedTickets();
-    console.log(`[freeze] rolled ${rolled.updated || 0} (opp-side ${rolled.withOpp || 0}); froze ${frozen.frozen || 0} (no-vig ${frozen.novig || 0}); graded ${graded.graded || 0}${graded.unmatched ? `, unmatched ${graded.unmatched}` : ''}`);
+    console.log(`[freeze] rolled ${rolled.updated || 0}/${rolled.open || 0} (opp-side ${rolled.withOpp || 0}; skipped ${rolled.started || 0} started, ${rolled.noQuote || 0} not quoted, ${rolled.noEventId || 0} no event id); froze ${frozen.frozen || 0} (no-vig ${frozen.novig || 0}); graded ${graded.graded || 0}${graded.unmatched ? `, unmatched ${graded.unmatched}` : ''}`);
   }),
 
   // Trigger 4b: 6:00 AM PT → MLB-only re-check. Catches doubleheader nightcaps
