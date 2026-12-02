@@ -60,6 +60,38 @@
     {
       "path": "/api/cron/slate?workflow=trigger19.yml&ptHour=17",
       "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/slate?repo=soccer&workflow=snapshot.yml&ukHour=11",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/slate?repo=soccer&workflow=snapshot.yml&ukHour=11",
+      "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/cron/slate?repo=soccer&workflow=snapshot.yml&ukHour=13",
+      "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/slate?repo=soccer&workflow=snapshot.yml&ukHour=13",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/slate?repo=soccer&workflow=snapshot.yml&ukHour=16",
+      "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/cron/slate?repo=soccer&workflow=snapshot.yml&ukHour=16",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/slate?repo=soccer&workflow=snapshot.yml&ukHour=18",
+      "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/cron/slate?repo=soccer&workflow=snapshot.yml&ukHour=18",
+      "schedule": "0 17 * * *"
     }
   ]
 }

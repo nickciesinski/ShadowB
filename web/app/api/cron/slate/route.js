@@ -14,6 +14,11 @@ import { NextResponse } from 'next/server';
 export const dynamic = 'force-dynamic';
 
 const REPO = 'nickciesinski/ShadowB';
+// 2026-12-02 — the soccer system's closing-price job had the same GitHub-lag
+// problem (scheduled before kickoffs, run after them). ?repo=soccer starts a
+// workflow there instead. GH_DISPATCH_TOKEN needs actions:write on that repo too.
+const SOCCER_REPO = 'nickciesinski/ShadowB-Soccer';
+const SOCCER_ALLOWED = new Set(['snapshot.yml']);
 const DEFAULT_WORKFLOW = 'morning-chain.yml';
 
 export async function GET(request) {
@@ -32,10 +37,12 @@ export async function GET(request) {
 
   const url = new URL(request.url);
   const workflow = url.searchParams.get('workflow') || DEFAULT_WORKFLOW;
+  const soccer = url.searchParams.get('repo') === 'soccer';
+  const repo = soccer ? SOCCER_REPO : REPO;
   // Allowlist: this route may only start the pipeline workflows, never an
   // arbitrary one supplied in a query string.
   const ALLOWED = new Set(['morning-chain.yml', 'evening-digest.yml', 'final-card.yml', 'app-check.yml', 'trigger19.yml']);
-  if (!ALLOWED.has(workflow)) {
+  if (!(soccer ? SOCCER_ALLOWED : ALLOWED).has(workflow)) {
     return NextResponse.json({ ok: false, error: `workflow not allowed: ${workflow}` }, { status: 400 });
   }
 
@@ -44,20 +51,22 @@ export async function GET(request) {
   // listed twice in vercel.json (once per UTC offset) with ?ptHour=N, and only
   // the copy that lands in hour N Pacific actually starts the workflow. Vercel
   // fires within the scheduled hour, so this holds all year. No ptHour = always run.
-  const ptHourParam = url.searchParams.get('ptHour');
-  if (ptHourParam !== null) {
-    const want = Number(ptHourParam);
-    const nowPt = Number(new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23',
+  // ?ukHour=N does the same on UK time, for the soccer kickoff windows.
+  for (const [param, timeZone] of [['ptHour', 'America/Los_Angeles'], ['ukHour', 'Europe/London']]) {
+    const raw = url.searchParams.get(param);
+    if (raw === null) continue;
+    const want = Number(raw);
+    const nowHour = Number(new Intl.DateTimeFormat('en-US', {
+      timeZone, hour: 'numeric', hourCycle: 'h23',
     }).format(new Date()));
-    if (nowPt !== want) {
-      return NextResponse.json({ ok: true, workflow, skipped: `PT hour is ${nowPt}, runs at ${want}` });
+    if (nowHour !== want) {
+      return NextResponse.json({ ok: true, workflow, skipped: `${param} is ${nowHour}, runs at ${want}` });
     }
   }
 
   try {
     const res = await fetch(
-      `https://api.github.com/repos/${REPO}/actions/workflows/${workflow}/dispatches`,
+      `https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`,
       {
         method: 'POST',
         headers: {

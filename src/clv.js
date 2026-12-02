@@ -110,6 +110,8 @@ function selectQuote(priceMap, variantIdx, eventId, market, outcome, wantPoint) 
   return best;
 }
 
+const US_LEAGUES = ['NFL', 'NBA', 'NHL', 'MLB', 'NCAAB'];
+
 // Roll last_seen on every open v2 ticket from the freshest gameOdds snapshot.
 async function rollLastSeen() {
   const sb = db.getClient();
@@ -136,7 +138,11 @@ async function rollLastSeen() {
 
   const { data: tickets } = await sb.from('performance_log')
     .select('pick_id, event_id, league, date, market, pick, line, away_team, home_team, commence_time')
-    .eq('pick_regime', 'v2_clv').eq('status', 'open');
+    .eq('pick_regime', 'v2_clv').eq('status', 'open')
+    // US leagues only. Soccer rows share this table but record their closing
+    // price with their own job (ShadowB-Soccer scripts/snapshot-closing.js) and
+    // carry no event id; counting them here reported ~400 false misses.
+    .in('league', US_LEAGUES);
   if (!tickets || !tickets.length) return { updated: 0, reason: 'no_open_tickets' };
 
   let updated = 0, withOpp = 0, rescheduled = 0;
