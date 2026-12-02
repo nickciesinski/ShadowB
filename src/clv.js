@@ -135,18 +135,19 @@ async function rollLastSeen() {
   const { priceMap, variantIdx, commenceMap } = buildPriceMap(rows);
 
   const { data: tickets } = await sb.from('performance_log')
-    .select('pick_id, event_id, market, pick, line, away_team, home_team, commence_time')
+    .select('pick_id, event_id, league, date, market, pick, line, away_team, home_team, commence_time')
     .eq('pick_regime', 'v2_clv').eq('status', 'open');
   if (!tickets || !tickets.length) return { updated: 0, reason: 'no_open_tickets' };
 
   let updated = 0, withOpp = 0, rescheduled = 0;
   let sideMismatch = 0, lineMoved = 0, noQuote = 0, noEventId = 0, started = 0;
+  const noEventIdBy = {}; // "LEAGUE date" -> count, for the log
   // Compare against when the odds were captured, not now: a pre-game snapshot
   // rolled after kickoff is still a valid pre-game price.
   const snapMs = new Date(capturedAt).getTime();
 
   for (const t of tickets) {
-    if (!t.event_id) { noEventId++; continue; }
+    if (!t.event_id) { noEventId++; const k = `${t.league || '?'} ${t.date || '?'}`; noEventIdBy[k] = (noEventIdBy[k] || 0) + 1; continue; }
     // Started before this snapshot was taken: the feed no longer quotes it
     // (commenceTimeFrom=now), so it keeps its last pre-game price. Counted
     // apart from real misses.
@@ -221,7 +222,7 @@ async function rollLastSeen() {
       .eq('pick_id', t.pick_id);
     if (!error) updated++;
   }
-  return { updated, open: tickets.length, withOpp, rescheduled, sideMismatch, lineMoved, noQuote, noEventId, started };
+  return { updated, open: tickets.length, withOpp, rescheduled, sideMismatch, lineMoved, noQuote, noEventId, started, noEventIdBy };
 }
 
 // Freeze open tickets whose game has started; compute CLV from open vs close.

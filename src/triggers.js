@@ -87,6 +87,9 @@ const TRIGGERS = {
   freeze: withMonitoring('freeze', async () => {
     const clv = require('./clv');
     const rolled = await clv.rollLastSeen();
+    if (rolled.noEventIdBy && Object.keys(rolled.noEventIdBy).length) {
+      console.log('[freeze] no event id by league/date:', JSON.stringify(rolled.noEventIdBy));
+    }
     const frozen = await clv.freezeClosedTickets();
     const graded = await clv.gradeClosedTickets();
     console.log(`[freeze] rolled ${rolled.updated || 0}/${rolled.open || 0} (opp-side ${rolled.withOpp || 0}; skipped ${rolled.started || 0} started, ${rolled.noQuote || 0} not quoted, ${rolled.noEventId || 0} no event id); froze ${frozen.frozen || 0} (no-vig ${frozen.novig || 0}); graded ${graded.graded || 0}${graded.unmatched ? `, unmatched ${graded.unmatched}` : ''}`);
