@@ -13,292 +13,65 @@
           "injury_weight_diff": 2.31
         },
         "damp": 1.95,
-        "meanTestLift": 0.06517029042298306,
+        "meanTestLift": 0.04757988311426589,
+        "foldsWon": 3
+      },
+      {
+        "mods": {
+          "offense_ppg_diff": 1.35,
+          "momentum_diff": 1.14,
+          "home_away_split_diff": 1,
+          "assists_diff": 1.97,
+          "injury_weight_diff": 2.09
+        },
+        "damp": 1.81,
+        "meanTestLift": 0.04724922934533541,
         "foldsWon": 2
       },
       {
         "mods": {
-          "point_differential_diff": 0.93,
-          "recent_form_l5_diff": 0.62,
-          "recent_form_l3_diff": 0.43,
-          "momentum_diff": 1.46,
-          "three_point_diff": 2.23,
-          "injury_weight_diff": 2.06
+          "offense_ppg_diff": 2.37,
+          "recent_form_l10_diff": 0.67,
+          "home_court_advantage": 2.23,
+          "defensive_rating_diff": 0.52,
+          "net_rating_diff": 1.17
         },
-        "damp": 1.87,
-        "meanTestLift": 0.030448883017234297,
+        "damp": 1.69,
+        "meanTestLift": 0.01567754166759966,
         "foldsWon": 2
       },
       {
         "mods": {
-          "recent_form_l5_diff": 0.6,
-          "recent_form_l3_diff": 0.68,
-          "momentum_diff": 1.3,
-          "trend_diff": 1.26,
-          "home_away_split_diff": 0.53,
-          "net_rating_diff": 1.99,
-          "three_point_diff": 2.1,
-          "rebounds_diff": 1.14,
-          "assists_diff": 1.06,
-          "turnovers_diff": 0.66,
-          "pace_diff": 1.55,
-          "injury_weight_diff": 0
+          "offense_ppg_diff": 2.27,
+          "defense_papg_diff": 0.69,
+          "recent_form_l3_diff": 1.44,
+          "momentum_diff": 1.09,
+          "trend_diff": 1.39,
+          "home_court_advantage": 0.67,
+          "net_rating_diff": 2.23,
+          "fg_percentage_diff": 0.67,
+          "three_point_diff": 0.47,
+          "rebounds_diff": 2.12,
+          "opponent_fg_diff": 1.77
         },
-        "damp": 1.52,
-        "meanTestLift": 0.026586205094904353,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "point_differential_diff": 1.75,
-          "recent_form_l5_diff": 0.43,
-          "recent_form_l3_diff": 0.43,
-          "recent_form_l1_diff": 2.45,
-          "home_away_split_diff": 1.44,
-          "home_court_advantage": 0,
-          "three_point_diff": 1.12,
-          "assists_diff": 1.23,
-          "pace_diff": 0.52,
-          "injury_weight_diff": 1.1
-        },
-        "damp": 1.72,
-        "meanTestLift": 0.0224649006919098,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "recent_form_l3_diff": 0.48,
-          "momentum_diff": 0,
-          "home_court_advantage": 1.73,
-          "offensive_rating_diff": 1.13,
-          "defensive_rating_diff": 0.83,
-          "net_rating_diff": 1.01,
-          "rebounds_diff": 1.68,
-          "assists_diff": 0.69,
-          "turnovers_diff": 1.94,
-          "injury_weight_diff": 2.27
-        },
-        "damp": 1.5,
-        "meanTestLift": 0.0224649006919098,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "point_differential_diff": 0.88,
-          "recent_form_l1_diff": 2.01,
-          "offensive_rating_diff": 2.43
-        },
-        "damp": 1.82,
-        "meanTestLift": 0.020482918709927828,
-        "foldsWon": 2
-      },
-      {
-        "mods": {},
-        "damp": 2,
-        "meanTestLift": 0.020482918709927817,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "point_differential_diff": 2.06,
-          "offense_ppg_diff": 1.1,
-          "recent_form_l10_diff": 0,
-          "recent_form_l3_diff": 0.99,
-          "recent_form_l1_diff": 0.92,
-          "offensive_rating_diff": 2.1,
-          "three_point_diff": 1.4,
-          "opponent_fg_diff": 0.64,
-          "injury_weight_diff": 1.17
-        },
-        "damp": 1.38,
-        "meanTestLift": 0.020482918709927817,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "point_differential_diff": 1.26,
-          "recent_form_l10_diff": 0.73,
-          "recent_form_l3_diff": 0.76,
-          "recent_form_l1_diff": 1.16,
-          "momentum_diff": 0.43,
-          "home_court_advantage": 0.44,
-          "offensive_rating_diff": 0.79,
-          "three_point_diff": 0.6,
-          "rebounds_diff": 0.95,
-          "pace_diff": 0,
-          "opponent_fg_diff": 1,
-          "injury_weight_diff": 0.74
-        },
-        "damp": 1.8,
-        "meanTestLift": 0.020482918709927817,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "recent_form_l1_diff": 0.75,
-          "home_court_advantage": 0.94,
-          "net_rating_diff": 1.33,
-          "turnovers_diff": 1.74,
-          "opponent_fg_diff": 1.84,
-          "injury_weight_diff": 0.42
-        },
-        "damp": 1.64,
-        "meanTestLift": 0.020482918709927817,
+        "damp": 1,
+        "meanTestLift": 0.010598834128245888,
         "foldsWon": 2
       }
     ],
     "roi": [
       {
         "mods": {
-          "defense_papg_diff": 1.31,
-          "momentum_diff": 1.41,
-          "trend_diff": 1.88,
-          "offensive_rating_diff": 1.56,
-          "defensive_rating_diff": 0.91,
-          "net_rating_diff": 0.66,
-          "rebounds_diff": 0.86,
-          "assists_diff": 1.29,
-          "turnovers_diff": 1.35,
-          "injury_weight_diff": 1.45
+          "offense_ppg_diff": 0.71,
+          "net_rating_diff": 0.91,
+          "fg_percentage_diff": 0,
+          "three_point_diff": 0.92,
+          "rebounds_diff": 1.38,
+          "opponent_fg_diff": 2.47,
+          "injury_weight_diff": 1.43
         },
-        "damp": 1.56,
-        "meanTestLift": 2.7655623968797127,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "recent_form_l5_diff": 0.8,
-          "home_away_split_diff": 0.56,
-          "offensive_rating_diff": 2.15,
-          "net_rating_diff": 1.03,
-          "fg_percentage_diff": 1.4,
-          "three_point_diff": 2.48,
-          "turnovers_diff": 1.76,
-          "injury_weight_diff": 2.14
-        },
-        "damp": 1,
-        "meanTestLift": 2.6333063822707583,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "defense_papg_diff": 0.46,
-          "recent_form_l10_diff": 1.87,
-          "recent_form_l3_diff": 1.29,
-          "momentum_diff": 1.03,
-          "home_away_split_diff": 1.54,
-          "three_point_diff": 0.53,
-          "assists_diff": 0.47,
-          "opponent_fg_diff": 2.48,
-          "injury_weight_diff": 2.16
-        },
-        "damp": 1,
-        "meanTestLift": 2.6333063822707583,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "injury_weight_diff": 2
-        },
-        "damp": 1,
-        "meanTestLift": 1.697477505265411,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "defense_papg_diff": 0.66,
-          "recent_form_l10_diff": 1.55,
-          "recent_form_l5_diff": 1.89,
-          "recent_form_l3_diff": 0.95,
-          "trend_diff": 0.87,
-          "home_court_advantage": 1.03,
-          "rebounds_diff": 1.4,
-          "opponent_fg_diff": 1.92,
-          "injury_weight_diff": 2.04
-        },
-        "damp": 1,
-        "meanTestLift": 1.697477505265411,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "recent_form_l5_diff": 0.4,
-          "recent_form_l1_diff": 0.58,
-          "momentum_diff": 0.44,
-          "trend_diff": 1.9,
-          "rebounds_diff": 0.67,
-          "assists_diff": 0.88,
-          "opponent_fg_diff": 2.05,
-          "injury_weight_diff": 2.12
-        },
-        "damp": 1,
-        "meanTestLift": 1.697477505265411,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "defense_papg_diff": 0.57,
-          "trend_diff": 0.48,
-          "home_court_advantage": 0.97,
-          "rebounds_diff": 0.79,
-          "assists_diff": 0.58,
-          "pace_diff": 0,
-          "opponent_fg_diff": 0.48,
-          "injury_weight_diff": 2.15
-        },
-        "damp": 1,
-        "meanTestLift": 1.697477505265411,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "recent_form_l1_diff": 1.08,
-          "momentum_diff": 0.71,
-          "trend_diff": 0.86,
-          "home_away_split_diff": 0.89,
-          "defensive_rating_diff": 0.77,
-          "three_point_diff": 0,
-          "rebounds_diff": 0.57,
-          "turnovers_diff": 0.4,
-          "pace_diff": 0.8,
-          "injury_weight_diff": 2.28
-        },
-        "damp": 1,
-        "meanTestLift": 1.697477505265411,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "offense_ppg_diff": 1.26,
-          "defense_papg_diff": 0.77,
-          "recent_form_l10_diff": 2.38,
-          "recent_form_l3_diff": 0.73,
-          "home_away_split_diff": 1.23,
-          "home_court_advantage": 0.75,
-          "offensive_rating_diff": 0.71,
-          "assists_diff": 1.67,
-          "turnovers_diff": 1.47,
-          "pace_diff": 2.13,
-          "opponent_fg_diff": 1.05,
-          "injury_weight_diff": 1.94
-        },
-        "damp": 1,
-        "meanTestLift": 1.697477505265411,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "recent_form_l10_diff": 1.72,
-          "recent_form_l1_diff": 0.5,
-          "momentum_diff": 1.28,
-          "trend_diff": 1.28,
-          "fg_percentage_diff": 0.45,
-          "assists_diff": 2.07,
-          "pace_diff": 0,
-          "injury_weight_diff": 1.78
-        },
-        "damp": 1,
-        "meanTestLift": 1.697477505265411,
+        "damp": 1.42,
+        "meanTestLift": 1.7957797369562059,
         "foldsWon": 2
       }
     ]
@@ -330,144 +103,7 @@
     "league": "NBA",
     "market": "total",
     "clv": [],
-    "roi": [
-      {
-        "mods": {},
-        "damp": 0,
-        "meanTestLift": 18.653423474251653,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "recent_form_l1_diff": 1.1,
-          "pace_factor": 0.55,
-          "pace_combined": 0,
-          "fg_percentage_combined": 0.63,
-          "total_injury_weight": 2.28
-        },
-        "damp": 1,
-        "meanTestLift": 11.673973438679317,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "recent_form_l10_diff": 1.4,
-          "pace_factor": 0.86,
-          "pace_combined": 2.39,
-          "fg_percentage_combined": 0.52,
-          "turnovers_combined": 1.38,
-          "total_injury_weight": 1.99
-        },
-        "damp": 1,
-        "meanTestLift": 11.598095421624828,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "point_differential_diff": 2.1,
-          "offense_ppg_diff": 1.39,
-          "defense_papg_diff": 1.09,
-          "recent_form_l5_diff": 0.54,
-          "recent_form_l3_diff": 0.99,
-          "pace_combined": 0,
-          "three_point_combined": 1.49,
-          "total_injury_weight": 1.87
-        },
-        "damp": 1,
-        "meanTestLift": 11.598095421624828,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "defense_papg_diff": 1.33,
-          "recent_form_l10_diff": 0.41,
-          "recent_form_l1_diff": 1.88,
-          "offensive_rating_diff": 1.09,
-          "pace_factor": 0.42,
-          "pace_combined": 0.49,
-          "fg_percentage_combined": 0.42,
-          "three_point_combined": 0,
-          "turnovers_combined": 0.55,
-          "total_injury_weight": 2.16
-        },
-        "damp": 1,
-        "meanTestLift": 10.738144561673968,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "offense_ppg_diff": 1.34,
-          "defense_papg_diff": 1.68,
-          "recent_form_l3_diff": 0.46,
-          "offensive_rating_diff": 0,
-          "pace_combined": 0,
-          "fg_percentage_combined": 0.47,
-          "three_point_combined": 0.81,
-          "total_injury_weight": 2.31
-        },
-        "damp": 1,
-        "meanTestLift": 9.863081186610598,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "recent_form_l10_diff": 0.87,
-          "offensive_rating_diff": 1.52,
-          "defensive_rating_diff": 0,
-          "fg_percentage_combined": 0,
-          "three_point_combined": 0.76,
-          "total_injury_weight": 2.32
-        },
-        "damp": 1.57,
-        "meanTestLift": 9.782815665168606,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "offense_ppg_diff": 1.04,
-          "defense_papg_diff": 1.74,
-          "recent_form_l5_diff": 0.64,
-          "recent_form_l1_diff": 0.88,
-          "defensive_rating_diff": 1.81,
-          "pace_factor": 2.2,
-          "pace_combined": 0.61,
-          "fg_percentage_combined": 1.12,
-          "turnovers_combined": 2.23,
-          "total_injury_weight": 1.58
-        },
-        "damp": 1.74,
-        "meanTestLift": 7.0793100204864885,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "offense_ppg_diff": 1.98,
-          "recent_form_l10_diff": 0.55,
-          "offensive_rating_diff": 1.99,
-          "pace_factor": 0.4,
-          "pace_combined": 0,
-          "three_point_combined": 1.13,
-          "total_injury_weight": 1.23
-        },
-        "damp": 1,
-        "meanTestLift": 6.295237177590117,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "point_differential_diff": 1.44,
-          "offense_ppg_diff": 0,
-          "recent_form_l1_diff": 1.12,
-          "defensive_rating_diff": 1.23,
-          "pace_combined": 0.52,
-          "three_point_combined": 1.1,
-          "total_injury_weight": 1.66
-        },
-        "damp": 1.17,
-        "meanTestLift": 6.16298116298116,
-        "foldsWon": 2
-      }
-    ]
+    "roi": []
   },
   {
     "league": "NFL",
@@ -493,334 +129,167 @@
     "clv": [
       {
         "mods": {
-          "goal_differential_diff": 1.84,
-          "defense_ga_diff": 0.65,
-          "recent_form_l5_diff": 0.65,
-          "recent_form_l1_diff": 0.84,
-          "momentum_diff": 0.99,
-          "trend_diff": 2.19,
+          "goal_differential_diff": 0.59,
+          "offense_gf_diff": 0.86,
+          "defense_ga_diff": 2.29,
+          "recent_form_l3_diff": 0.71,
+          "recent_form_l1_diff": 0.4,
+          "momentum_diff": 0.89,
           "home_away_split_diff": 0,
-          "home_ice_advantage": 1.61,
-          "shots_diff": 1.36,
-          "save_percentage_diff": 2.32,
-          "injury_weight_diff": 0.66
-        },
-        "damp": 1,
-        "meanTestLift": 0.06320346320346316,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 1.14,
-          "offense_gf_diff": 0.48,
-          "momentum_diff": 2,
-          "home_away_split_diff": 1.2,
-          "home_ice_advantage": 1.03,
-          "power_play_diff": 0.94,
-          "save_percentage_diff": 0.93,
-          "net_rating_diff": 0.62,
-          "injury_weight_diff": 0.43
-        },
-        "damp": 1.89,
-        "meanTestLift": 0.06086580086580078,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "defense_ga_diff": 1.58,
-          "recent_form_l10_diff": 0.56,
-          "recent_form_l5_diff": 2.27,
-          "recent_form_l3_diff": 0.47,
-          "recent_form_l1_diff": 1.74,
-          "momentum_diff": 0.82,
-          "home_away_split_diff": 0.61,
-          "home_ice_advantage": 2.22,
-          "power_play_diff": 0.9,
-          "penalty_kill_diff": 0.49,
-          "save_percentage_diff": 1.37,
-          "faceoff_diff": 0.68,
-          "defensive_rating_diff": 1.5,
-          "injury_weight_diff": 2.38
-        },
-        "damp": 1.71,
-        "meanTestLift": 0.05958152958152951,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 2.14,
-          "offense_gf_diff": 0.65,
-          "defense_ga_diff": 1.6,
-          "recent_form_l10_diff": 0.82,
-          "home_away_split_diff": 1.15,
-          "power_play_diff": 0.66,
-          "penalty_kill_diff": 0.62,
-          "save_percentage_diff": 1.68,
-          "faceoff_diff": 0.8,
-          "offensive_rating_diff": 0.86,
-          "defensive_rating_diff": 1.19
-        },
-        "damp": 1.83,
-        "meanTestLift": 0.05836940836940846,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 2.18,
-          "defense_ga_diff": 1.53,
-          "recent_form_l5_diff": 0.93,
-          "trend_diff": 2.22,
-          "home_away_split_diff": 1.84,
-          "home_ice_advantage": 2.31,
-          "penalty_kill_diff": 1.26,
-          "save_percentage_diff": 1.05,
-          "offensive_rating_diff": 1.52,
-          "net_rating_diff": 0.64,
-          "injury_weight_diff": 0.75
-        },
-        "damp": 1.97,
-        "meanTestLift": 0.05836940836940846,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 2.09,
-          "recent_form_l3_diff": 0.56,
-          "momentum_diff": 2.16,
-          "home_away_split_diff": 1.71,
-          "faceoff_diff": 2.48,
-          "offensive_rating_diff": 1.96
-        },
-        "damp": 1.92,
-        "meanTestLift": 0.05735930735930744,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "offense_gf_diff": 0.63,
-          "defense_ga_diff": 2,
-          "recent_form_l1_diff": 1.18,
-          "momentum_diff": 2.11,
-          "trend_diff": 1.01,
-          "home_away_split_diff": 1.82,
-          "penalty_kill_diff": 1.08,
-          "shots_diff": 1.58,
-          "save_percentage_diff": 1.51,
-          "offensive_rating_diff": 0.68,
-          "defensive_rating_diff": 0.95
-        },
-        "damp": 1,
-        "meanTestLift": 0.05266955266955262,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 2.19,
-          "offense_gf_diff": 1.13,
-          "defense_ga_diff": 1.59,
-          "recent_form_l3_diff": 0.44,
-          "momentum_diff": 2.07,
-          "trend_diff": 0.72,
-          "home_away_split_diff": 0.85,
-          "power_play_diff": 0.51,
+          "home_ice_advantage": 0.76,
           "penalty_kill_diff": 1.58,
-          "shots_diff": 0,
-          "save_percentage_diff": 0.53,
-          "faceoff_diff": 0.7,
-          "offensive_rating_diff": 2.25,
-          "injury_weight_diff": 0.41
+          "faceoff_diff": 0.84,
+          "defensive_rating_diff": 0.59,
+          "net_rating_diff": 1.26
         },
-        "damp": 1.89,
-        "meanTestLift": 0.052308802308802395,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 2.14,
-          "offense_gf_diff": 0.42,
-          "home_ice_advantage": 1.16,
-          "penalty_kill_diff": 1.3,
-          "injury_weight_diff": 0.99
-        },
-        "damp": 1,
-        "meanTestLift": 0.04562770562770555,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "offense_gf_diff": 0.81,
-          "defense_ga_diff": 2.23,
-          "recent_form_l10_diff": 1.06,
-          "recent_form_l5_diff": 1.64,
-          "momentum_diff": 1.01,
-          "trend_diff": 0.44,
-          "home_away_split_diff": 0.95,
-          "penalty_kill_diff": 1.02,
-          "save_percentage_diff": 0.63,
-          "faceoff_diff": 1.39,
-          "defensive_rating_diff": 1.18,
-          "injury_weight_diff": 1.48
-        },
-        "damp": 1.93,
-        "meanTestLift": 0.04339105339105336,
+        "damp": 1.33,
+        "meanTestLift": 0.01777777777777771,
         "foldsWon": 2
       }
     ],
     "roi": [
       {
         "mods": {
-          "goal_differential_diff": 2.04,
-          "defense_ga_diff": 1.64,
-          "recent_form_l5_diff": 0.64,
-          "recent_form_l3_diff": 0.8,
-          "recent_form_l1_diff": 0.46,
-          "trend_diff": 0,
-          "power_play_diff": 0,
-          "penalty_kill_diff": 0.47,
-          "shots_diff": 0.81,
-          "faceoff_diff": 2.31,
-          "offensive_rating_diff": 0.95
+          "goal_differential_diff": 1.33,
+          "defense_ga_diff": 2.44,
+          "recent_form_l5_diff": 0.7,
+          "recent_form_l3_diff": 0.59,
+          "home_away_split_diff": 0.94,
+          "penalty_kill_diff": 2.26,
+          "shots_diff": 1.22,
+          "save_percentage_diff": 0.41,
+          "offensive_rating_diff": 0.62,
+          "defensive_rating_diff": 1.73,
+          "injury_weight_diff": 1.21
         },
-        "damp": 1.66,
-        "meanTestLift": 6.659494816070777,
+        "damp": 1.98,
+        "meanTestLift": 7.14505197743203,
         "foldsWon": 3
       },
       {
         "mods": {
-          "goal_differential_diff": 2.14,
-          "offense_gf_diff": 0.65,
-          "defense_ga_diff": 1.6,
-          "recent_form_l10_diff": 0.82,
-          "home_away_split_diff": 1.15,
-          "power_play_diff": 0.66,
-          "penalty_kill_diff": 0.62,
-          "save_percentage_diff": 1.68,
-          "faceoff_diff": 0.8,
-          "offensive_rating_diff": 0.86,
-          "defensive_rating_diff": 1.19
-        },
-        "damp": 1.83,
-        "meanTestLift": 5.996412790279653,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 2.18,
-          "defense_ga_diff": 1.53,
-          "recent_form_l5_diff": 0.93,
-          "trend_diff": 2.22,
-          "home_away_split_diff": 1.84,
-          "home_ice_advantage": 2.31,
-          "penalty_kill_diff": 1.26,
-          "save_percentage_diff": 1.05,
-          "offensive_rating_diff": 1.52,
-          "net_rating_diff": 0.64,
-          "injury_weight_diff": 0.75
-        },
-        "damp": 1.97,
-        "meanTestLift": 5.996412790279653,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 2.09,
-          "recent_form_l3_diff": 0.56,
-          "momentum_diff": 2.16,
-          "home_away_split_diff": 1.71,
-          "faceoff_diff": 2.48,
-          "offensive_rating_diff": 1.96
-        },
-        "damp": 1.92,
-        "meanTestLift": 5.260220332711874,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 2.19,
-          "offense_gf_diff": 1.13,
-          "defense_ga_diff": 1.59,
-          "recent_form_l3_diff": 0.44,
-          "momentum_diff": 2.07,
-          "trend_diff": 0.72,
-          "home_away_split_diff": 0.85,
-          "power_play_diff": 0.51,
-          "penalty_kill_diff": 1.58,
-          "shots_diff": 0,
-          "save_percentage_diff": 0.53,
-          "faceoff_diff": 0.7,
-          "offensive_rating_diff": 2.25,
-          "injury_weight_diff": 0.41
+          "goal_differential_diff": 1.29,
+          "offense_gf_diff": 0.74,
+          "defense_ga_diff": 1.78,
+          "recent_form_l10_diff": 1.35,
+          "recent_form_l5_diff": 0.66,
+          "momentum_diff": 0.48,
+          "home_ice_advantage": 0.92,
+          "net_rating_diff": 1.46
         },
         "damp": 1.89,
-        "meanTestLift": 5.044031837898699,
+        "meanTestLift": 4.5360773808123644,
+        "foldsWon": 3
+      },
+      {
+        "mods": {
+          "goal_differential_diff": 1.43,
+          "offense_gf_diff": 0.54,
+          "defense_ga_diff": 1.82,
+          "recent_form_l10_diff": 1.24,
+          "penalty_kill_diff": 0.54,
+          "shots_diff": 1.06,
+          "defensive_rating_diff": 0.44,
+          "injury_weight_diff": 2.2
+        },
+        "damp": 1.57,
+        "meanTestLift": 3.6382613834980493,
         "foldsWon": 2
       },
       {
         "mods": {
-          "goal_differential_diff": 2.49,
-          "offense_gf_diff": 2.46,
-          "trend_diff": 0,
-          "power_play_diff": 0.68,
-          "faceoff_diff": 0.47
+          "goal_differential_diff": 1.96,
+          "offense_gf_diff": 1.24,
+          "defense_ga_diff": 1.08,
+          "recent_form_l10_diff": 1.14,
+          "recent_form_l5_diff": 0.54,
+          "recent_form_l3_diff": 1.88,
+          "momentum_diff": 1.74,
+          "home_ice_advantage": 0.43,
+          "save_percentage_diff": 1.45,
+          "faceoff_diff": 0.79,
+          "offensive_rating_diff": 0.97,
+          "net_rating_diff": 0.84
         },
-        "damp": 1.61,
-        "meanTestLift": 4.5941705045384875,
+        "damp": 1,
+        "meanTestLift": 2.1235267096120602,
+        "foldsWon": 2
+      },
+      {
+        "mods": {
+          "goal_differential_diff": 1.88,
+          "recent_form_l3_diff": 2.31,
+          "recent_form_l1_diff": 1.46,
+          "offensive_rating_diff": 1.69,
+          "net_rating_diff": 0.9
+        },
+        "damp": 1,
+        "meanTestLift": 1.1976007836861324,
+        "foldsWon": 2
+      },
+      {
+        "mods": {
+          "goal_differential_diff": 2.08,
+          "recent_form_l10_diff": 1.28,
+          "recent_form_l5_diff": 0.58,
+          "recent_form_l3_diff": 2.17,
+          "home_away_split_diff": 2.1,
+          "home_ice_advantage": 1.39,
+          "penalty_kill_diff": 1.09,
+          "save_percentage_diff": 0.54,
+          "faceoff_diff": 0.99
+        },
+        "damp": 1,
+        "meanTestLift": 1.1976007836861324,
+        "foldsWon": 2
+      },
+      {
+        "mods": {
+          "goal_differential_diff": 1.99,
+          "defense_ga_diff": 0.79
+        },
+        "damp": 1,
+        "meanTestLift": 1.1976007836861324,
+        "foldsWon": 2
+      },
+      {
+        "mods": {
+          "goal_differential_diff": 1.63,
+          "defense_ga_diff": 0.63,
+          "home_ice_advantage": 0.95,
+          "shots_diff": 0.55,
+          "save_percentage_diff": 0.94,
+          "offensive_rating_diff": 1.73
+        },
+        "damp": 1.27,
+        "meanTestLift": 1.1976007836861324,
         "foldsWon": 2
       },
       {
         "mods": {
           "goal_differential_diff": 1.91,
-          "recent_form_l10_diff": 0,
-          "penalty_kill_diff": 1.38,
+          "defense_ga_diff": 0.83,
+          "momentum_diff": 0.49,
+          "home_ice_advantage": 0.47,
+          "penalty_kill_diff": 0.43,
           "faceoff_diff": 0,
-          "offensive_rating_diff": 1.33
+          "defensive_rating_diff": 1.94,
+          "net_rating_diff": 1.05
         },
-        "damp": 1.9,
-        "meanTestLift": 4.356439796282374,
+        "damp": 1,
+        "meanTestLift": 1.1976007836861324,
         "foldsWon": 2
       },
       {
         "mods": {
-          "goal_differential_diff": 2.05,
-          "offense_gf_diff": 0.47,
-          "recent_form_l10_diff": 1.1,
-          "trend_diff": 0.81,
-          "defensive_rating_diff": 0.87,
-          "net_rating_diff": 1.66
+          "defense_ga_diff": 0.67,
+          "recent_form_l10_diff": 1.56,
+          "home_ice_advantage": 0.63,
+          "defensive_rating_diff": 0.48,
+          "net_rating_diff": 0.9
         },
-        "damp": 1.92,
-        "meanTestLift": 4.314117106904763,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 2.08,
-          "recent_form_l1_diff": 0.47,
-          "momentum_diff": 2.13,
-          "home_away_split_diff": 0.73,
-          "home_ice_advantage": 1.77,
-          "penalty_kill_diff": 0.44,
-          "save_percentage_diff": 1.55,
-          "faceoff_diff": 0.61,
-          "defensive_rating_diff": 0.45,
-          "injury_weight_diff": 2.17
-        },
-        "damp": 1.84,
-        "meanTestLift": 3.494160917676794,
-        "foldsWon": 2
-      },
-      {
-        "mods": {
-          "goal_differential_diff": 1.67,
-          "recent_form_l10_diff": 0.73,
-          "recent_form_l5_diff": 0.66,
-          "recent_form_l3_diff": 1.1,
-          "home_ice_advantage": 0.71,
-          "shots_diff": 0.89,
-          "save_percentage_diff": 0.87
-        },
-        "damp": 1.98,
-        "meanTestLift": 3.410336570475262,
+        "damp": 1.82,
+        "meanTestLift": 1.0376681237534715,
         "foldsWon": 2
       }
     ]
@@ -831,147 +300,196 @@
     "clv": [
       {
         "mods": {
-          "offense_gf_diff": 0,
-          "recent_form_l10_diff": 1.05,
-          "recent_form_l3_diff": 1.72,
-          "goaltending_factor": 0.76
-        },
-        "damp": 1.17,
-        "meanTestLift": 0.2230560481185481,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "offense_gf_diff": 0
+          "goal_differential_diff": 1.09,
+          "recent_form_l3_diff": 1.98,
+          "power_play_diff": 0.59,
+          "save_percentage_combined": 0.99,
+          "shots_combined": 0.42,
+          "total_injury_weight": 0.69
         },
         "damp": 1,
-        "meanTestLift": 0.21948859473859472,
+        "meanTestLift": 0.029382180319680328,
         "foldsWon": 3
       },
       {
         "mods": {
-          "offense_gf_diff": 0,
-          "recent_form_l10_diff": 2.05,
-          "recent_form_l5_diff": 0.68,
-          "recent_form_l3_diff": 0.87
-        },
-        "damp": 1,
-        "meanTestLift": 0.21948859473859472,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "offense_gf_diff": 0,
-          "penalty_kill_diff": 0.4,
-          "save_percentage_combined": 0.78
-        },
-        "damp": 1,
-        "meanTestLift": 0.21948859473859472,
-        "foldsWon": 3
-      },
-      {
-        "mods": {
-          "offense_gf_diff": 0,
-          "recent_form_l3_diff": 1.3,
-          "power_play_diff": 2.29,
-          "combined_gf": 0.9,
+          "goal_differential_diff": 0.73,
+          "defense_ga_diff": 0.89,
+          "recent_form_l5_diff": 0.55,
+          "recent_form_l3_diff": 2.33,
+          "combined_gf": 1.45,
           "total_injury_weight": 1.76
         },
         "damp": 1,
-        "meanTestLift": 0.21500942807192805,
+        "meanTestLift": 0.02912244005994007,
+        "foldsWon": 2
+      },
+      {
+        "mods": {
+          "goal_differential_diff": 2.29,
+          "offense_gf_diff": 0.58,
+          "recent_form_l10_diff": 1.26,
+          "recent_form_l3_diff": 1.74,
+          "penalty_kill_diff": 1.47,
+          "shots_combined": 0
+        },
+        "damp": 1,
+        "meanTestLift": 0.026811417748917755,
+        "foldsWon": 2
+      },
+      {
+        "mods": {
+          "goal_differential_diff": 0.82,
+          "recent_form_l3_diff": 2.05,
+          "recent_form_l1_diff": 0.8,
+          "power_play_diff": 1.73,
+          "penalty_kill_diff": 2.43,
+          "shots_combined": 1.51
+        },
+        "damp": 1,
+        "meanTestLift": 0.02617871711621712,
         "foldsWon": 3
       },
       {
         "mods": {
-          "offense_gf_diff": 0,
-          "recent_form_l1_diff": 1.41,
-          "power_play_diff": 0.85,
-          "penalty_kill_diff": 1.93,
-          "total_injury_weight": 0.92
+          "goal_differential_diff": 0.41,
+          "recent_form_l10_diff": 1.36,
+          "recent_form_l3_diff": 2.16,
+          "power_play_diff": 0.52,
+          "penalty_kill_diff": 0.53,
+          "shots_combined": 1.87,
+          "combined_gf": 0,
+          "total_injury_weight": 0.59
         },
         "damp": 1,
-        "meanTestLift": 0.21333193889443888,
-        "foldsWon": 3
+        "meanTestLift": 0.02447375541125542,
+        "foldsWon": 2
       },
       {
         "mods": {
-          "offense_gf_diff": 0,
-          "recent_form_l10_diff": 0.4,
-          "recent_form_l5_diff": 0.75,
-          "recent_form_l3_diff": 0.54,
-          "recent_form_l1_diff": 1.22,
-          "power_play_diff": 1.24,
-          "save_percentage_combined": 1.22,
-          "combined_gf": 0.47
+          "recent_form_l10_diff": 1.11,
+          "recent_form_l3_diff": 2.07,
+          "combined_gf": 1.15
         },
         "damp": 1,
-        "meanTestLift": 0.21117690642690637,
-        "foldsWon": 3
+        "meanTestLift": 0.02358131451881453,
+        "foldsWon": 2
       },
       {
         "mods": {
-          "offense_gf_diff": 0,
-          "recent_form_l5_diff": 0.53,
-          "recent_form_l3_diff": 2.19,
-          "shots_combined": 0.98
+          "recent_form_l3_diff": 2
         },
         "damp": 1,
-        "meanTestLift": 0.2101487678987679,
-        "foldsWon": 3
+        "meanTestLift": 0.02245577339327341,
+        "foldsWon": 2
       },
       {
         "mods": {
-          "offense_gf_diff": 0,
-          "recent_form_l10_diff": 0.8,
-          "recent_form_l3_diff": 0.81,
-          "recent_form_l1_diff": 1.44,
-          "power_play_diff": 2.35,
-          "penalty_kill_diff": 0.46,
-          "goaltending_factor": 1.55,
-          "save_percentage_combined": 0.58,
-          "combined_gf": 0.55
+          "recent_form_l10_diff": 1.25,
+          "recent_form_l5_diff": 2,
+          "recent_form_l3_diff": 1.66,
+          "penalty_kill_diff": 0.57,
+          "goaltending_factor": 0.88,
+          "save_percentage_combined": 0.48,
+          "combined_gf": 0.99,
+          "total_injury_weight": 1.51
         },
         "damp": 1,
-        "meanTestLift": 0.20917609473859475,
-        "foldsWon": 3
+        "meanTestLift": 0.02245577339327341,
+        "foldsWon": 2
       },
       {
         "mods": {
-          "offense_gf_diff": 0,
-          "recent_form_l3_diff": 0.98,
-          "recent_form_l1_diff": 0.75,
-          "penalty_kill_diff": 1.2,
-          "total_injury_weight": 1.47
+          "recent_form_l10_diff": 0.45,
+          "recent_form_l5_diff": 1,
+          "recent_form_l3_diff": 2.12,
+          "goaltending_factor": 2.08,
+          "save_percentage_combined": 2.28,
+          "shots_combined": 0.48
         },
         "damp": 1,
-        "meanTestLift": 0.20710764235764226,
-        "foldsWon": 3
+        "meanTestLift": 0.02245577339327341,
+        "foldsWon": 2
+      },
+      {
+        "mods": {
+          "recent_form_l10_diff": 0.92,
+          "recent_form_l3_diff": 2.12,
+          "save_percentage_combined": 0.48,
+          "shots_combined": 2.02,
+          "total_injury_weight": 1.77
+        },
+        "damp": 1,
+        "meanTestLift": 0.02245577339327341,
+        "foldsWon": 2
       }
     ],
     "roi": [
       {
         "mods": {
-          "defense_ga_diff": 0.41,
-          "recent_form_l5_diff": 0.73,
-          "recent_form_l1_diff": 2.44,
-          "power_play_diff": 0.77,
-          "total_injury_weight": 0.74
+          "offense_gf_diff": 0,
+          "defense_ga_diff": 0.63,
+          "recent_form_l10_diff": 0.84,
+          "recent_form_l3_diff": 1.98,
+          "recent_form_l1_diff": 1.71,
+          "power_play_diff": 1.17,
+          "penalty_kill_diff": 1.24,
+          "save_percentage_combined": 0.75,
+          "shots_combined": 0.71,
+          "combined_gf": 0
         },
         "damp": 1,
-        "meanTestLift": 3.7636261790332832,
+        "meanTestLift": 8.9039866936399,
+        "foldsWon": 3
+      },
+      {
+        "mods": {
+          "goal_differential_diff": 0.98,
+          "offense_gf_diff": 0,
+          "recent_form_l5_diff": 0.46,
+          "recent_form_l1_diff": 2.11,
+          "save_percentage_combined": 0.59,
+          "combined_gf": 1.69,
+          "total_injury_weight": 0.98
+        },
+        "damp": 1,
+        "meanTestLift": 8.01155267135151,
         "foldsWon": 2
       },
       {
         "mods": {
-          "defense_ga_diff": 0.48,
-          "recent_form_l10_diff": 1.09,
-          "recent_form_l1_diff": 2.1,
-          "power_play_diff": 0.69,
-          "goaltending_factor": 0.74,
-          "combined_gf": 1.16
+          "goal_differential_diff": 0.88,
+          "defense_ga_diff": 0.97,
+          "recent_form_l5_diff": 0.93,
+          "recent_form_l3_diff": 1.07,
+          "power_play_diff": 1.23,
+          "penalty_kill_diff": 0.76
         },
-        "damp": 1,
-        "meanTestLift": 2.0540630149246653,
+        "damp": 1.9,
+        "meanTestLift": 0.9791179149133677,
+        "foldsWon": 2
+      },
+      {
+        "mods": {
+          "goal_differential_diff": 0.67,
+          "recent_form_l3_diff": 0.46
+        },
+        "damp": 1.86,
+        "meanTestLift": 0.9317694300648828,
+        "foldsWon": 2
+      },
+      {
+        "mods": {
+          "defense_ga_diff": 0.73,
+          "recent_form_l10_diff": 0.9,
+          "recent_form_l3_diff": 0.66,
+          "penalty_kill_diff": 1.33,
+          "save_percentage_combined": 1.43,
+          "shots_combined": 0.78,
+          "combined_gf": 0.53
+        },
+        "damp": 1.72,
+        "meanTestLift": 0.2006842273887702,
         "foldsWon": 2
       }
     ]
