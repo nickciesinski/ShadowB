@@ -84,6 +84,17 @@ function novigMaxCents(americanOdds) {
   return (cents > 0 && cents < 100) ? cents : null;
 }
 
+// 2026-12-02 — which book has the price shown, so the best number can be
+// taken without shopping. placed_book is the book behind the logged odds
+// (blank when the row has none, e.g. older or soccer rows).
+const BOOK_NAMES = { draftkings: 'DraftKings', fanduel: 'FanDuel', betmgm: 'BetMGM', williamhill_us: 'Caesars',
+  caesars: 'Caesars', espnbet: 'ESPN BET', betrivers: 'BetRivers', fanatics: 'Fanatics', bovada: 'Bovada',
+  betonlineag: 'BetOnline', mybookieag: 'MyBookie', lowvig: 'LowVig', ballybet: 'Bally Bet', hardrockbet: 'Hard Rock', novig: 'Novig' };
+function fmtBook(b) {
+  const k = String(b || '').trim();
+  return BOOK_NAMES[k.toLowerCase()] || k;
+}
+
 function fmtOdds(o) {
   if (o == null || o === '') return '';
   const n = Number(o);
@@ -168,7 +179,7 @@ function buildHtml(dateStr, rows) {
         body += `<tr style="${rowBg}">`
           + `<td style="padding:5px 6px;border-bottom:1px solid #eee;">${esc(p.market)}</td>`
           + `<td style="padding:5px 6px;border-bottom:1px solid #eee;"><strong>${esc(p.pick)}</strong></td>`
-          + `<td style="padding:5px 6px;border-bottom:1px solid #eee;text-align:right;">${fmtOdds(p.odds)}</td>`
+          + `<td style="padding:5px 6px;border-bottom:1px solid #eee;text-align:right;">${fmtOdds(p.odds)}${p.placed_book ? `<br><span style="font-size:11px;color:#888;">${esc(fmtBook(p.placed_book))}</span>` : ''}</td>`
           + `<td style="padding:5px 6px;border-bottom:1px solid #eee;text-align:right;${novigCents ? 'font-weight:bold;color:#0f3460;' : 'color:#bbb;'}">${novigCents ? `${novigCents}\u00A2` : '&mdash;'}</td>`
           + `<td style="padding:5px 6px;border-bottom:1px solid #eee;text-align:right;">${fmtUnits(p.final_units)}</td>`
           + `<td style="padding:5px 6px;border-bottom:1px solid #eee;text-align:center;${confStyle}">${conf}</td>`
@@ -219,7 +230,7 @@ async function main() {
   console.log(`[digest] Building tomorrow's picks email for date=${dateStr} (${BETTOR_TZ})`);
 
   const { data, error } = await sb.from('performance_log')
-    .select('league, date, game, market, pick, line, odds, final_units, confidence, approval_status, status, start_time, rule_c_eligible')
+    .select('league, date, game, market, pick, line, odds, final_units, confidence, approval_status, status, start_time, rule_c_eligible, placed_book')
     .eq('date', dateStr)
     .order('league', { ascending: true })
     .order('start_time', { ascending: true });
@@ -268,4 +279,4 @@ if (require.main === module) {
   main().catch((e) => { console.error('[digest] FAILED:', e.message); process.exit(1); });
 }
 
-module.exports = { novigMaxCents, slateDate, buildHtml, fmtOdds, fmtUnits };
+module.exports = { novigMaxCents, slateDate, buildHtml, fmtOdds, fmtUnits, fmtBook };

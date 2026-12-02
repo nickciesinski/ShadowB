@@ -221,9 +221,12 @@ function tunableKeys(marketWeights) {
     !k.startsWith('sp_') && !k.startsWith('param_') && !k.startsWith('score_')
     && Number(marketWeights[k]) !== 0); // weight-0 candidates stay off here
 }
-function buildConfigs(marketWeights, nRandom, rand) {
+function buildConfigs(marketWeights, nRandom, rand, tracked = []) {
   const keys = tunableKeys(marketWeights);
   const configs = [{ name: 'current', mods: {}, damp: 1 }];
+  // Earlier weights we changed away from (config/weight-history.json), so
+  // every run shows whether going back would have done better.
+  for (const t of tracked) configs.push({ name: t.name, mods: {}, damp: 1, set: t.weights, tracked: true });
   for (const key of keys) {
     configs.push({ name: `zero ${key}`, mods: { [key]: 0 }, damp: 1 });
     configs.push({ name: `half ${key}`, mods: { [key]: 0.5 }, damp: 1 });
@@ -244,16 +247,17 @@ function buildConfigs(marketWeights, nRandom, rand) {
   return configs;
 }
 function describe(cfg, base) {
+  if (cfg.set) return cfg.name;
   const parts = Object.entries(cfg.mods).map(([k, m]) =>
     `${k} ${base[k]}→${Number((base[k] * m).toFixed(3))}`);
   if (cfg.damp !== 1) parts.push(`all weights x${cfg.damp}`);
   return parts.length ? parts.join(', ') : 'today\'s weights';
 }
-const cfgKey = (cfg) => JSON.stringify([Object.entries(cfg.mods).sort(), cfg.damp]);
+const cfgKey = (cfg) => (cfg.set ? `set:${cfg.name}` : JSON.stringify([Object.entries(cfg.mods).sort(), cfg.damp]));
 
 /** Per-record new contribution for one config (current weights + mods). */
 function newAdjs(records, cfg, curW, curDamp, league, market) {
-  const w = { ...curW };
+  const w = cfg.set ? { ...cfg.set } : { ...curW };
   for (const [k, m] of Object.entries(cfg.mods)) w[k] = (w[k] || 0) * m;
   const toAdj = market === 'total' ? scoreToTotalAdj : scoreToMarginAdj;
   return records.map(r => toAdj(scoreMarket(r.features, w), league) * curDamp * cfg.damp);
@@ -272,11 +276,11 @@ function score(records, adjs, idx) {
 }
 
 // ── One league x market ─────────────────────────────────────────
-function sweepCell(records, league, market, tl, nRandom, seed) {
+function sweepCell(records, league, market, tl, nRandom, seed, tracked = []) {
   const curW = tl.current[market] || {};
   const curDamp = dampenOf(tl.current);
   const rand = mulberry32(seed);
-  const configs = buildConfigs(curW, nRandom, rand);
+  const configs = buildConfigs(curW, nRandom, rand, tracked);
   const adjs = configs.map(c => newAdjs(records, c, curW, curDamp, league, market));
   const all = records.map((_, i) => i);
   const asPicked = score(records, records.map(r => r.oldAdj), all);
@@ -295,10 +299,15 @@ function sweepCell(records, league, market, tl, nRandom, seed) {
     })),
   });
   const roi = pack(wf.roi);
+  const trackedOut = configs.map((c, ci) => ({ c, ci })).filter(x => x.c.tracked).map(({ c, ci }) => ({
+    name: c.name, all: results[ci].all,
+    roiTests: wf.roi.folds.map(f => f.testLift[ci]), clvTests: wf.clv.folds.map(f => f.testLift[ci]),
+  }));
   return {
     league, market, n: records.length, asPicked, cur,
     folds: roi.folds, honestyMean: roi.honestyMean, survivors: roi.survivors, // results scorecard
     clv: pack(wf.clv),                                                         // closing-line scorecard
+    tracked: trackedOut,
     bestLookback: bestLookback.map(b => ({ desc: describe(b.cfg, curW), all: b.all })),
     nConfigs: configs.length,
   };
@@ -378,7 +387,8 @@ function buildMarkdown(cells, meta, flagged) {
       const tests = w.folds.length < 2 ? ' (too few for unseen tests)' : '';
       return `${card.title.toLowerCase()}: today ${sgn(card.cur(c.cur))}${card.unit}, ${held}${tests}`;
     });
-    L.push(`- ${c.league} ${c.market} (${c.n} picks, ${c.cur.nClv} with a close): ${parts.join('; ')}`);
+    const back = (c.tracked || []).map(t => ` Old weights (${t.name}): ${sgn(t.all.roi)}% / ${sgn(t.all.clv)} pts.`).join('');
+    L.push(`- ${c.league} ${c.market} (${c.n} picks, ${c.cur.nClv} with a close): ${parts.join('; ')}.${back}`);
   }
   if (flagged.length) {
     L.push('', `## Flagged — held up ${STREAK_TO_FLAG}+ weekly runs in a row`, '');
@@ -389,6 +399,11 @@ function buildMarkdown(cells, meta, flagged) {
     L.push(`## ${c.league} ${c.market}`, '');
     if (c.skip) { L.push(c.skip, ''); continue; }
     L.push(`Replayed picks: ${c.n}. As actually picked: ${r1(c.asPicked.winPct)}% wins, ${sgn(c.asPicked.roi)}% per bet, ${sgn(c.asPicked.clv)} pts vs close. With today's weights: ${r1(c.cur.winPct)}% wins, ${sgn(c.cur.roi)}% per bet, ${sgn(c.cur.clv)} pts vs close.`, '');
+    for (const t of c.tracked || []) {
+      const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
+      L.push(`**Going back to the ${t.name}:** all picks ${r1(t.all.winPct)}% wins, ${sgn(t.all.roi)}% per bet, ${sgn(t.all.clv)} pts vs close`
+        + ` (today's weights: ${sgn(c.cur.roi)}%, ${sgn(c.cur.clv)} pts). On unseen tests vs today's: results ${sgn(avg(t.roiTests))}%, closing line ${sgn(avg(t.clvTests))} pts. Positive = the old weights were better.`, '');
+    }
     for (const card of CARDS) {
       const w = card.get(c);
       L.push(`### ${card.title}`, '', `_${card.note}; vs today's weights on the same picks._`, '');
@@ -482,6 +497,11 @@ async function main() {
   for (const f of feats) if (f.pick_id && f.features && !featById.has(f.pick_id)) featById.set(f.pick_id, f);
   console.log(`[lookback] ${picks.length} graded picks, ${featById.size} with stats`);
 
+  let history = {};
+  try { history = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'weight-history.json'), 'utf8')); } catch (e) { /* none */ }
+  const trackedFor = (league, market) => (history.changes || [])
+    .filter(h => h.weights && h.weights[league] && h.weights[league][market])
+    .map(h => ({ name: `weights before ${h.date}`, weights: h.weights[league][market] }));
   const timelines = {};
   const cells = [];
   for (const [league, market] of CELLS) {
@@ -501,7 +521,7 @@ async function main() {
       cells.push({ league, market, skip: `too few replayable picks (${records.length} of ${rows.length}; ${noStats} without saved stats).` });
       continue;
     }
-    const cell = sweepCell(records, league, market, tl, nRandom, seed);
+    const cell = sweepCell(records, league, market, tl, nRandom, seed, trackedFor(league, market));
     cell.noStats = noStats;
     cells.push(cell);
     console.log(`[lookback] ${league} ${market}: ${records.length} picks, ${cell.folds.length} folds, ${cell.survivors.length} survivors`);
