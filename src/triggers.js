@@ -147,7 +147,9 @@ const TRIGGERS = {
     await rollAfterOdds('trigger10');
   }),
 
-  // Trigger 19: 21:45 UTC → Pre-close odds pull, purely to tighten CLV.
+  // Trigger 19: pre-close odds pull, purely to tighten CLV. Since 2026-12-02
+  // started by Vercel Cron at 8 AM, 11 AM, 2 PM, 5 PM PT (GitHub ran it 8-14 h
+  // late). The history below explains the original single 21:45 UTC slot.
   //
   // The other odds pulls land at 06:30, 17:00 and 23:00 UTC. The MLB slate
   // mostly starts 22:40-23:20 UTC, so the last useful pull for most games was

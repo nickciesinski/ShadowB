@@ -1,12 +1,65 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/cron/slate?workflow=morning-chain.yml&ptHour=19",  "schedule": "0 2 * * *" },
-    { "path": "/api/cron/slate?workflow=morning-chain.yml&ptHour=19",  "schedule": "0 3 * * *" },
-    { "path": "/api/cron/slate?workflow=app-check.yml&ptHour=20",      "schedule": "30 3 * * *" },
-    { "path": "/api/cron/slate?workflow=app-check.yml&ptHour=20",      "schedule": "30 4 * * *" },
-    { "path": "/api/cron/slate?workflow=evening-digest.yml&ptHour=21", "schedule": "0 4 * * *" },
-    { "path": "/api/cron/slate?workflow=evening-digest.yml&ptHour=21", "schedule": "0 5 * * *" },
-    { "path": "/api/cron/slate?workflow=final-card.yml",     "schedule": "0 12 * * *" }
+    {
+      "path": "/api/cron/slate?workflow=morning-chain.yml&ptHour=19",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=morning-chain.yml&ptHour=19",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=app-check.yml&ptHour=20",
+      "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=app-check.yml&ptHour=20",
+      "schedule": "30 4 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=evening-digest.yml&ptHour=21",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=evening-digest.yml&ptHour=21",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=final-card.yml",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=trigger19.yml&ptHour=8",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=trigger19.yml&ptHour=8",
+      "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=trigger19.yml&ptHour=11",
+      "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=trigger19.yml&ptHour=11",
+      "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=trigger19.yml&ptHour=14",
+      "schedule": "0 21 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=trigger19.yml&ptHour=14",
+      "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=trigger19.yml&ptHour=17",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=trigger19.yml&ptHour=17",
+      "schedule": "0 1 * * *"
+    }
   ]
 }

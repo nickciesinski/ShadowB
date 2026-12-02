@@ -65,6 +65,11 @@ const MIN_TEST = 25;       // picks needed to judge on
 const TOP_K = 25;          // "ranked near the top on older picks"
 const STREAK_TO_FLAG = 3;  // weekly runs in a row before a set is flagged
 const ML_VIG = 1.045;
+// A "close" captured more than this long before the game is a stale price,
+// not a close (2026-12-02: GitHub ran the pre-game pulls 8-14 h late, so most
+// older closes are overnight prices). Those picks are left out of the
+// closing-line card.
+const MAX_CLOSE_LAG_H = 3;
 const SPREAD_STDEV = { NBA: 11.0, NFL: 13.5, MLB: 3.2, NHL: 2.5 }; // market-pricing.js
 const TOTAL_STDEV = { NBA: 18.0, NFL: 12.0, MLB: 2.8, NHL: 2.0 };  // market-pricing.js
 // Stored stats include values the live model sets AFTER scoring (so their
@@ -197,7 +202,9 @@ function toRecord(row, feat, league, market, tl) {
     aSideWon: pickedA ? pickWon : !pickWon,
     pickDec: decimalFromAmerican(row.odds),
     mpPicked: mp > 0 && mp < 1 ? mp : null,
-    clv: row.clv_prob_delta == null || !Number.isFinite(Number(row.clv_prob_delta)) ? null : Number(row.clv_prob_delta),
+    clv: row.clv_prob_delta == null || !Number.isFinite(Number(row.clv_prob_delta))
+      || !(Number(row.close_lag_hours) >= 0 && Number(row.close_lag_hours) <= MAX_CLOSE_LAG_H)
+      ? null : Number(row.clv_prob_delta),
   };
 }
 
@@ -377,7 +384,7 @@ function buildMarkdown(cells, meta, flagged) {
   const L = [];
   L.push(`# Look-back weight sweep — ${meta.today}`, '');
   L.push(`Graded picks since **${meta.since}**, ${meta.nConfigs} weight sets tried per market. Report only — no weights were changed.`, '');
-  L.push('**How to read this.** Each weight set is chosen on older picks and judged on the next 10 days of picks it never saw, three times over. It only counts ("held up") if it wins in most of those tests. Two scorecards: **closing line** (did the side beat the closing price — settles fast) and **results** (flat 1 unit per pick — needs far more picks).', '');
+  L.push('**How to read this.** Each weight set is chosen on older picks and judged on the next 10 days of picks it never saw, three times over. It only counts ("held up") if it wins in most of those tests. Two scorecards: **closing line** (did the side beat the closing price — settles fast; only picks whose close was captured within 3 h of the game) and **results** (flat 1 unit per pick — needs far more picks).', '');
   L.push('## Summary', '');
   for (const c of cells) {
     if (c.skip) { L.push(`- ${c.league} ${c.market}: ${c.skip}`); continue; }
@@ -388,7 +395,7 @@ function buildMarkdown(cells, meta, flagged) {
       return `${card.title.toLowerCase()}: today ${sgn(card.cur(c.cur))}${card.unit}, ${held}${tests}`;
     });
     const back = (c.tracked || []).map(t => ` Old weights (${t.name}): ${sgn(t.all.roi)}% / ${sgn(t.all.clv)} pts.`).join('');
-    L.push(`- ${c.league} ${c.market} (${c.n} picks, ${c.cur.nClv} with a close): ${parts.join('; ')}.${back}`);
+    L.push(`- ${c.league} ${c.market} (${c.n} picks, ${c.cur.nClv} with a real close): ${parts.join('; ')}.${back}`);
   }
   if (flagged.length) {
     L.push('', `## Flagged — held up ${STREAK_TO_FLAG}+ weekly runs in a row`, '');
@@ -488,7 +495,7 @@ async function main() {
   const sb = getClient();
   if (!sb) throw new Error('Supabase not configured');
   const picks = await fetchAll(sb, 'performance_log',
-    'pick_id, created_at, date, league, market, pick, line, odds, result, predicted_prob, market_prob, clv_prob_delta',
+    'pick_id, created_at, date, league, market, pick, line, odds, result, predicted_prob, market_prob, clv_prob_delta, close_lag_hours',
     q => q.gte('date', since).in('result', ['W', 'L']).order('date', { ascending: true }));
   const feats = await fetchAll(sb, 'prediction_features',
     'pick_id, home_team, away_team, features',

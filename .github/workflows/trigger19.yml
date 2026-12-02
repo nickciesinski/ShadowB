@@ -15,13 +15,11 @@ name: Trigger 19 — Pre-Close Odds Pull (CLV)
 # the ceiling. If a cluster is still stale, diagnose which games and why —
 # do not add crons.
 on:
-  schedule:
-    # One afternoon slot (earliest observed start 16:36 UTC).
-    - cron: '0 16 * * *'
-    # Evening slate — bulk of starts land 22:36-23:20 UTC.
-    - cron: '15 20 * * *'
-    - cron: '0 21 * * *'
-    - cron: '45 21 * * *'
+  # 2026-12-02 — GitHub schedules removed. GitHub ran these 8-14 h late
+  # (scheduled 16:00-21:45 UTC, actually ran 06:00-10:00 UTC), so the "close"
+  # was really an overnight price and CLV read ~0 on every pick. Vercel Cron now
+  # starts this at 8 AM, 11 AM, 2 PM and 5 PM PT (web/vercel.json, ptHour gate),
+  # 1-2 h before the NFL and NBA/NHL start windows. Same 4 pulls/day as before.
   workflow_dispatch:
 
 jobs:
