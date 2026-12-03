@@ -65,3 +65,38 @@ test('closing-line score: a flipped side gets the opposite of the logged CLV', (
   assert.strictEqual(playOne(r, -4).clv, -0.02);     // pushed below the line -> other side
   assert.strictEqual(playOne({ ...r, clv: null }, 0).clv, null);
 });
+
+// 2026-12-03 — probability gate. v2.5 NHL moneyline weights x1.66 passed the
+// side-only scorecards but put CBJ@CAR at 99% vs a 73% market.
+test('probability gate: NHL moneyline weights x1.66 fail, today\'s pass', () => {
+  const { probStats, passesGate } = require('../scripts/lookback-sweep');
+  const { scoreMarket, scoreToMarginAdj } = require('../src/game-features');
+  const kN = 1.7 / 2.5;
+  const r = rnd(5); const g = () => Math.sqrt(-2 * Math.log(r())) * Math.cos(2 * Math.PI * r());
+  const w = { goal_differential_diff: 1.8, offense_gf_diff: 1, defense_ga_diff: 1.7 };
+  const w166 = Object.fromEntries(Object.entries(w).map(([k2, v]) => [k2, v * 1.66]));
+  const tlN = { current: { params: { param_auto_csv_dampen: 0.3 }, moneyline: w }, at: () => ({ params: { param_auto_csv_dampen: 0.3 }, moneyline: w }) };
+  const recs = [];
+  for (let i = 0; i < 400; i++) {
+    const f = { goal_differential_diff: g() * 0.5, offense_gf_diff: g() * 0.3, defense_ga_diff: g() * 0.3 };
+    const qHome = g() * 0.5;                                   // market margin
+    const mHome = qHome + scoreToMarginAdj(scoreMarket(f, w), 'NHL') * 0.3; // model margin
+    const pHome = sig(kN * mHome), mpHome = sig(kN * qHome);
+    const pickHome = mHome > qHome;
+    const close = (pickHome ? mpHome : 1 - mpHome) + (g() * 0.01);
+    recs.push(toRecord(
+      { result: r() < 0.5 ? 'W' : 'L', predicted_prob: pickHome ? pHome : 1 - pHome, market_prob: pickHome ? mpHome : 1 - mpHome,
+        pick: pickHome ? 'Home' : 'Away', odds: -120, date: '2026-11-20', clv_prob_delta: close - (pickHome ? mpHome : 1 - mpHome), close_lag_hours: 1 },
+      { home_team: 'Home', away_team: 'Away', features: f }, 'NHL', 'moneyline', tlN));
+  }
+  const idx = recs.map((_, i) => i);
+  const adj = (ww) => recs.map(x => scoreToMarginAdj(scoreMarket(x.features, ww), 'NHL') * 0.3);
+  const cur = probStats(recs, adj(w), idx);
+  const boosted = probStats(recs, adj(w166), idx);
+  assert.ok(boosted.meanGap > cur.meanGap, 'x1.66 moves picks further from the market');
+  assert.strictEqual(passesGate(cur, cur, 'moneyline'), true);
+  assert.strictEqual(passesGate(boosted, cur, 'moneyline'), false);
+  // and in a full sweep, the x1.66 set (tracked) is flagged as failing
+  const c = sweepCell(recs, 'NHL', 'moneyline', tlN, 50, 1, [{ name: 'v2.5 x1.66', weights: w166 }]);
+  assert.strictEqual(c.tracked[0].gateOk, false);
+});

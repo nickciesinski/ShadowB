@@ -39,6 +39,15 @@
 //   Same side as logged: the logged price. Flipped spread/total: -110.
 //   Flipped moneyline: priced from the market's chance with a typical vig.
 //
+// PROBABILITY GATE (2026-12-03):
+//   Both scorecards only look at WHICH side gets picked, so a weight set that
+//   makes the model wildly overconfident can still "win" (v2.5 NHL moneyline
+//   weights x1.66 did, then showed 99% on a game the market had at 73%). A set
+//   now only counts if, on the same picks, it is NOT worse than today's
+//   weights at matching the closing no-vig chance (log loss), and it does not
+//   leave more games far from the market (|model - market| > GAP_LIMIT on
+//   moneylines/spreads, and a higher average gap).
+//
 // Usage:
 //   node scripts/lookback-sweep.js [--since 2026-10-01] [--configs 1500]
 //        [--seed 42] [--weekly] [--dry-run]
@@ -75,6 +84,11 @@ const TOTAL_STDEV = { NBA: 18.0, NFL: 12.0, MLB: 2.8, NHL: 2.0 };  // market-pri
 // Stored stats include values the live model sets AFTER scoring (so their
 // weights never moved a live pick). Drop them so the replay matches.
 const POST_SCORE_FEATURES = ['sp_pred_margin'];
+// Rows from these model versions are left out (never deleted): v2.5 shipped
+// overconfident weights for one day (2026-12-02/03), reverted in v2.5.1.
+const { EXCLUDED_MODEL_VERSIONS } = require('../src/excluded-versions');
+const GAP_LIMIT = 0.08;     // model vs market chance, moneyline/spread
+const LL_TOLERANCE = 1e-4;  // log-loss ties count as "not worse"
 
 // ── Small helpers ───────────────────────────────────────────────
 function argVal(args, name, def) {
@@ -197,8 +211,18 @@ function toRecord(row, feat, league, market, tl) {
     oldAdj = scoreToMarginAdj(oldScore, league) * oldDamp;
   }
   const mp = Number(row.market_prob);
+  const clvOk = row.clv_prob_delta != null && Number.isFinite(Number(row.clv_prob_delta))
+    && Number(row.close_lag_hours) >= 0 && Number(row.close_lag_hours) <= MAX_CLOSE_LAG_H;
+  // Market and closing no-vig chance of side A (home / Over). Spreads and
+  // totals are priced at their line, so the market sits near 50%.
+  const mpPick = mp > 0 && mp < 1 ? mp : (market === 'moneyline' ? null : 0.5);
+  if (mpPick == null) return null;
+  const closePick = clampP(mpPick + (clvOk ? Number(row.clv_prob_delta) : 0));
   return {
     date: String(row.date), league, market, features, x, q, oldAdj, pickedA,
+    kA: market === 'total' ? 1.7 / TOTAL_STDEV[league] : 1.7 / SPREAD_STDEV[league],
+    mktA: pickedA ? mpPick : 1 - mpPick,
+    closeA: pickedA ? closePick : 1 - closePick,
     aSideWon: pickedA ? pickWon : !pickWon,
     pickDec: decimalFromAmerican(row.odds),
     mpPicked: mp > 0 && mp < 1 ? mp : null,
@@ -206,6 +230,31 @@ function toRecord(row, feat, league, market, tl) {
       || !(Number(row.close_lag_hours) >= 0 && Number(row.close_lag_hours) <= MAX_CLOSE_LAG_H)
       ? null : Number(row.clv_prob_delta),
   };
+}
+
+/** The model's chance for side A (home / Over) when the weights give newAdj. */
+function probA(r, newAdj) {
+  const xNew = r.x - r.oldAdj + newAdj;
+  // moneyline: chance from the margin itself; spread/total: from margin vs line
+  const adv = r.market === 'moneyline' ? xNew : xNew - r.q;
+  return clampP(1 / (1 + Math.exp(-r.kA * adv)));
+}
+/** Probability accuracy for one weight set on the given picks. */
+function probStats(records, adjs, idx) {
+  let ll = 0, gap = 0, over = 0, n = 0;
+  for (const i of idx) {
+    const r = records[i], p = probA(r, adjs[i]);
+    ll += -(r.closeA * Math.log(p) + (1 - r.closeA) * Math.log(1 - p));
+    const g = Math.abs(p - r.mktA);
+    gap += g; if (g > GAP_LIMIT) over++; n++;
+  }
+  return { logLoss: n ? ll / n : NaN, meanGap: n ? gap / n : NaN, overShare: n ? over / n : NaN, n };
+}
+/** Passes the probability gate vs today's weights (see header). */
+function passesGate(st, cur, market) {
+  if (!(st.logLoss <= cur.logLoss + LL_TOLERANCE)) return false;
+  if (market === 'total') return true; // totals sit near 50%: log loss is the test
+  return st.overShare <= cur.overShare + 1e-9 && st.meanGap <= cur.meanGap + 1e-9;
 }
 
 /** Flat-unit result of one record when the weights give contribution newAdj. */
@@ -231,7 +280,7 @@ function tunableKeys(marketWeights) {
 function buildConfigs(marketWeights, nRandom, rand, tracked = []) {
   const keys = tunableKeys(marketWeights);
   const configs = [{ name: 'current', mods: {}, damp: 1 }];
-  // Earlier weights we changed away from (config/weight-history.json), so
+  // Earlier weights we changed away from (or shadow sets we track but don't run) (config/weight-history.json), so
   // every run shows whether going back would have done better.
   for (const t of tracked) configs.push({ name: t.name, mods: {}, damp: 1, set: t.weights, tracked: true });
   for (const key of keys) {
@@ -293,8 +342,11 @@ function sweepCell(records, league, market, tl, nRandom, seed, tracked = []) {
   const asPicked = score(records, records.map(r => r.oldAdj), all);
   const results = configs.map((c, ci) => ({ cfg: c, all: score(records, adjs[ci], all) }));
   const cur = results[0].all;
+  const probs = configs.map((c, ci) => probStats(records, adjs[ci], all));
+  const gateOk = probs.map(st => passesGate(st, probs[0], market));
+  cur.prob = probs[0];
 
-  const wf = { roi: walkForward(records, configs, adjs, all, 'roi'), clv: walkForward(records, configs, adjs, all, 'clv') };
+  const wf = { roi: walkForward(records, configs, adjs, all, 'roi', gateOk), clv: walkForward(records, configs, adjs, all, 'clv', gateOk) };
   const bestLookback = results.slice(1).sort((a, b) => b.all.roi - a.all.roi).slice(0, 5);
 
   const pack = (w) => ({
@@ -307,7 +359,7 @@ function sweepCell(records, league, market, tl, nRandom, seed, tracked = []) {
   });
   const roi = pack(wf.roi);
   const trackedOut = configs.map((c, ci) => ({ c, ci })).filter(x => x.c.tracked).map(({ c, ci }) => ({
-    name: c.name, all: results[ci].all,
+    name: c.name, all: results[ci].all, prob: probs[ci], gateOk: gateOk[ci],
     roiTests: wf.roi.folds.map(f => f.testLift[ci]), clvTests: wf.clv.folds.map(f => f.testLift[ci]),
   }));
   return {
@@ -316,7 +368,7 @@ function sweepCell(records, league, market, tl, nRandom, seed, tracked = []) {
     clv: pack(wf.clv),                                                         // closing-line scorecard
     tracked: trackedOut,
     bestLookback: bestLookback.map(b => ({ desc: describe(b.cfg, curW), all: b.all })),
-    nConfigs: configs.length,
+    nConfigs: configs.length, gateFailed: gateOk.filter(x => !x).length,
   };
 }
 /**
@@ -324,7 +376,7 @@ function sweepCell(records, league, market, tl, nRandom, seed, tracked = []) {
  * are the unseen tests; each is chosen on everything before it. For the
  * closing-line card only picks with a recorded close count toward the minimums.
  */
-function walkForward(records, configs, adjs, all, metric) {
+function walkForward(records, configs, adjs, all, metric, gateOk = null) {
   const val = (ci, idx) => score(records, adjs[ci], idx)[metric];
   const usable = metric === 'clv' ? all.filter(i => records[i].clv != null) : all;
   const folds = [];
@@ -358,6 +410,7 @@ function walkForward(records, configs, adjs, all, metric) {
       const lifts = folds.map(f => f.testLift[ci]);
       const pos = lifts.filter(l => l > 0).length;
       const mean = lifts.reduce((a, b) => a + b, 0) / lifts.length;
+      if (gateOk && !gateOk[ci]) continue; // worse probabilities: never a survivor
       if (inTop >= 2 && pos >= 2 && mean > 0) survivors.push({ ci, mean, pos, inTop });
     }
     survivors.sort((a, b) => b.mean - a.mean);
@@ -394,7 +447,7 @@ function buildMarkdown(cells, meta, flagged) {
       const tests = w.folds.length < 2 ? ' (too few for unseen tests)' : '';
       return `${card.title.toLowerCase()}: today ${sgn(card.cur(c.cur))}${card.unit}, ${held}${tests}`;
     });
-    const back = (c.tracked || []).map(t => ` Old weights (${t.name}): ${sgn(t.all.roi)}% / ${sgn(t.all.clv)} pts.`).join('');
+    const back = (c.tracked || []).map(t => ` ${t.name}: ${sgn(t.all.roi)}% / ${sgn(t.all.clv)} pts${t.gateOk ? '' : ' (fails probability check)'}.`).join('');
     L.push(`- ${c.league} ${c.market} (${c.n} picks, ${c.cur.nClv} with a real close): ${parts.join('; ')}.${back}`);
   }
   if (flagged.length) {
@@ -405,11 +458,13 @@ function buildMarkdown(cells, meta, flagged) {
   for (const c of cells) {
     L.push(`## ${c.league} ${c.market}`, '');
     if (c.skip) { L.push(c.skip, ''); continue; }
+    if (c.cur.prob) L.push(`Probability check: today's weights log loss vs close ${c.cur.prob.logLoss.toFixed(4)}, avg gap to market ${r1(c.cur.prob.meanGap * 100)} pts, ${r1(c.cur.prob.overShare * 100)}% of games more than ${GAP_LIMIT * 100} pts off. ${c.gateFailed} of ${c.nConfigs} sets failed it and cannot count.`, '');
     L.push(`Replayed picks: ${c.n}. As actually picked: ${r1(c.asPicked.winPct)}% wins, ${sgn(c.asPicked.roi)}% per bet, ${sgn(c.asPicked.clv)} pts vs close. With today's weights: ${r1(c.cur.winPct)}% wins, ${sgn(c.cur.roi)}% per bet, ${sgn(c.cur.clv)} pts vs close.`, '');
     for (const t of c.tracked || []) {
       const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
       L.push(`**Going back to the ${t.name}:** all picks ${r1(t.all.winPct)}% wins, ${sgn(t.all.roi)}% per bet, ${sgn(t.all.clv)} pts vs close`
-        + ` (today's weights: ${sgn(c.cur.roi)}%, ${sgn(c.cur.clv)} pts). On unseen tests vs today's: results ${sgn(avg(t.roiTests))}%, closing line ${sgn(avg(t.clvTests))} pts. Positive = the old weights were better.`, '');
+        + ` (today's weights: ${sgn(c.cur.roi)}%, ${sgn(c.cur.clv)} pts). On unseen tests vs today's: results ${sgn(avg(t.roiTests))}%, closing line ${sgn(avg(t.clvTests))} pts. Positive = the old weights were better.`
+        + (t.prob ? ` Probabilities: log loss ${t.prob.logLoss.toFixed(4)} vs today's ${c.cur.prob.logLoss.toFixed(4)}, avg gap ${r1(t.prob.meanGap * 100)} vs ${r1(c.cur.prob.meanGap * 100)} pts (${t.gateOk ? 'passes' : 'FAILS'} the probability check).` : ''), '');
     }
     for (const card of CARDS) {
       const w = card.get(c);
@@ -494,21 +549,23 @@ async function main() {
   const { getClient } = require('../src/db');
   const sb = getClient();
   if (!sb) throw new Error('Supabase not configured');
-  const picks = await fetchAll(sb, 'performance_log',
-    'pick_id, created_at, date, league, market, pick, line, odds, result, predicted_prob, market_prob, clv_prob_delta, close_lag_hours',
+  let picks = await fetchAll(sb, 'performance_log',
+    'pick_id, created_at, date, league, market, pick, line, odds, result, predicted_prob, market_prob, clv_prob_delta, close_lag_hours, model_version',
     q => q.gte('date', since).in('result', ['W', 'L']).order('date', { ascending: true }));
   const feats = await fetchAll(sb, 'prediction_features',
     'pick_id, home_team, away_team, features',
     q => q.gte('date', addDays(since, -2)).not('pick_id', 'is', null).order('date', { ascending: true }));
   const featById = new Map();
   for (const f of feats) if (f.pick_id && f.features && !featById.has(f.pick_id)) featById.set(f.pick_id, f);
-  console.log(`[lookback] ${picks.length} graded picks, ${featById.size} with stats`);
+  const nAll = picks.length;
+  picks = picks.filter(p => !EXCLUDED_MODEL_VERSIONS.includes(p.model_version));
+  console.log(`[lookback] ${picks.length} graded picks (${nAll - picks.length} from excluded versions left out), ${featById.size} with stats`);
 
   let history = {};
   try { history = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'weight-history.json'), 'utf8')); } catch (e) { /* none */ }
   const trackedFor = (league, market) => (history.changes || [])
     .filter(h => h.weights && h.weights[league] && h.weights[league][market])
-    .map(h => ({ name: `weights before ${h.date}`, weights: h.weights[league][market] }));
+    .map(h => ({ name: h.label || `weights before ${h.date}`, weights: h.weights[league][market] }));
   const timelines = {};
   const cells = [];
   for (const [league, market] of CELLS) {
@@ -564,4 +621,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { console.error('[lookback] FATAL:', e.message); process.exit(1); });
-module.exports = { toRecord, playOne, buildConfigs, sweepCell, updateStreaks, buildMarkdown, weightsTimeline };
+module.exports = { toRecord, playOne, buildConfigs, sweepCell, updateStreaks, buildMarkdown, weightsTimeline, probA, probStats, passesGate, GAP_LIMIT };

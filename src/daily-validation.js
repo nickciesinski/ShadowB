@@ -36,6 +36,10 @@ const LEAGUES = ['MLB', 'NBA', 'NFL', 'NHL'];
 // never be pooled — v2.2-corrupt-offense in particular was produced while one
 // feature contributed 89% of total score.
 const BASELINE_VERSION_PREFIX = 'v2.3';
+// 2026-12-03 — the price layer's INTEGRITY checks (side flips, impossible CLV,
+// missing book) apply to every current version, not just the v2.3 baseline:
+// scoped to v2.3 alone they covered 0 rows once v2.4 shipped (baseline_n=0).
+const INTEGRITY_VERSION_PREFIXES = ['v2.3', 'v2.4', 'v2.5'];
 
 // 2026-09-04 — read from the approval thresholds so the bar to be MEASURED and
 // the bar to be STAKED are the same number. Two copies would drift, and the
@@ -219,7 +223,7 @@ async function checkPrice(sb, sinceISO) {
   // gets ignored, which defeats the purpose. Operational health (lag, grading
   // backlog) still spans the full window, since those apply to every row
   // regardless of which model produced it.
-  const rows = all.filter((r) => String(r.model_version || '').startsWith(BASELINE_VERSION_PREFIX));
+  const rows = all.filter((r) => INTEGRITY_VERSION_PREFIXES.some((v) => String(r.model_version || '').startsWith(v)));
   let sideFlip = 0, negLag = 0, impossible = 0, nullBook = 0, largeLongLead = 0;
   const books = {};
   for (const r of rows) {
@@ -284,7 +288,7 @@ async function checkPrice(sb, sinceISO) {
     ungraded_past_close: ungraded,
     median_close_lag_h: lags.length ? round(lags.sort((a, b) => a - b)[Math.floor(lags.length / 2)], 2) : null,
     placed_book_mix: books,
-    note: `integrity scoped to ${BASELINE_VERSION_PREFIX}* rows; lag/grading span the full window`,
+    note: `integrity scoped to ${INTEGRITY_VERSION_PREFIXES.join('/')}* rows; lag/grading span the full window`,
   };
 }
 

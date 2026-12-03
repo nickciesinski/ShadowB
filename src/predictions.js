@@ -55,7 +55,10 @@ const paramStore = require('./param-store');
 // 2026-10-01 — v2.3.5: NBA standings (records, points allowed, early-season blend), Clippers alias, schedule lookup by normalized name.
 // 2026-10-02 — v2.3.6: a missing stat on either side means no gap (not a 0-vs-real gap); NHL 0-GP = league average.
 // 2026-12-02 — v2.5: look-back weight changes (NBA totals off, NBA spread injury x2, NHL ML + total sets).
-const MODEL_VERSION = 'v2.5-2026-12-02';
+// 2026-12-03 — v2.5.1: NHL moneyline and NBA total weights back to v2.4.1 (v2.5
+// sets were overconfident: CBJ@CAR 99% vs a 73% market). v2.5 rows are left out
+// of look-backs (src/excluded-versions.js); v2.5 sets tracked as shadow configs.
+const MODEL_VERSION = 'v2.5.1-2026-12-03';
 const WEIGHTS_HASH_CACHE = {};
 
 function weightsHashFor(league) {
