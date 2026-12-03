@@ -89,7 +89,7 @@
     "turnovers_diff": -0.35,
     "pace_diff": 0.085,
     "opponent_fg_diff": 0.2125,
-    "injury_weight_diff": 1,
+    "injury_weight_diff": 0.5,
     "injury_gap_diff": 0,
     "severe_injury_factor": 0,
     "injury_advantage": 0,
