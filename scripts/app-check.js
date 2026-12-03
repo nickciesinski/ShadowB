@@ -70,8 +70,28 @@ function checkCoverage(picks, date, problems, info) {
   return games;
 }
 
-async function checkEspn(games, date, problems) {
+// Matchups our own odds feed has a line for (latest gameOdds snapshot), as
+// "LEAGUE|away|home" on team nicknames. null when the feed can't be read.
+async function ourFeedGames() {
+  try {
+    const db = require('../src/db');
+    const rows = await db.getLatestSnapshot('gameOdds');
+    if (!Array.isArray(rows) || rows.length < 2) return null;
+    const set = new Set();
+    for (const r of rows.slice(1)) set.add(`${r[1]}|${nick(r[3])}|${nick(r[2])}`);
+    return set;
+  } catch { return null; }
+}
+
+async function checkEspn(games, date, problems, info) {
   const picked = Object.keys(games).map(k => k.toLowerCase());
+  // 2026-12-03: ESPN shows odds from its own book, which posts earlier than the
+  // books we price from. So "ESPN has odds" wrongly read as "a line is up but we
+  // made no picks", and fired an alert most nights for games the 4:30 AM run
+  // then picked normally. Ask our own feed instead: no line there = not yet
+  // pickable (a note, no alert); a line there but no picks = a real problem.
+  const feed = await ourFeedGames();
+  const waiting = [];
   for (const lg of US) {
     let j;
     try {
@@ -88,13 +108,23 @@ async function checkEspn(games, date, problems) {
       if (!away || !home) continue;
       const hit = picked.some(k => k.startsWith(lg.toLowerCase()) && k.includes(nick(away)) && k.includes(nick(home)));
       if (hit) continue;
-      // No line posted yet (common when a team played the night before) means
-      // the model can't pick yet — the ~4:30 AM PT morning run tops it up.
+      if (feed) {
+        if (feed.has(`${lg}|${nick(away)}|${nick(home)}`)) {
+          problems.push(`${lg} ${away} @ ${home} (tomorrow) has a line at our books but no picks.`);
+        } else {
+          waiting.push(`${lg} ${away} @ ${home}`);
+        }
+        continue;
+      }
+      // Feed unreadable: fall back to ESPN's odds as before.
       const noLine = !(ev.competitions?.[0]?.odds || []).length;
       problems.push(noLine
         ? `${lg} ${away} @ ${home} (tomorrow) has no picks yet — betting sites haven't posted a line. The 4:30 AM PT run should add it; check before the 5:30 AM window.`
         : `${lg} ${away} @ ${home} (tomorrow) has no picks at all.`);
     }
+  }
+  if (waiting.length) {
+    info.push(`No line at our books yet (the 4:30 AM PT run picks these up): ${waiting.join('; ')}`);
   }
 }
 
@@ -184,7 +214,7 @@ async function main() {
   const picks = await checkApi(problems, info);
   if (picks) {
     const games = checkCoverage(picks, tomorrow, problems, info);
-    await checkEspn(games, tomorrow, problems);
+    await checkEspn(games, tomorrow, problems, info);
   }
   await checkBrowser(picks || [], tomorrow, problems, info);
 
