@@ -13,7 +13,13 @@
 //   5. every tomorrow ESPN game in a sport we cover has picks at all
 //   6. no page errors
 //
-// Run: APP_URL=https://... node scripts/app-check.js
+// Morning mode (--morning, 2026-12-03): runs at the end of final-card.yml,
+// right after the 4:30 AM PT top-up, for TODAY's games. Same pick checks, no
+// browser, plus: the odds feed must have been refreshed in the last 2 hours.
+// It exists because the evening check only notes games still waiting for a
+// line — this is the check that they really did get picked in the morning.
+//
+// Run: APP_URL=https://... node scripts/app-check.js [--morning]
 // Needs `playwright` (the workflow installs it; not a repo dependency).
 
 const nodemailer = require('nodemailer');
@@ -25,6 +31,9 @@ const LIMITS = {
   reopenMs: 2000,     // saved copy should show near-instantly
 };
 const US = ['NBA', 'NHL', 'NFL', 'MLB'];
+const MORNING = process.argv.includes('--morning');
+const DAY = MORNING ? 'today' : 'tomorrow';
+const FEED_MAX_AGE_H = 2; // morning: odds snapshot older than this = top-up didn't run
 const ESPN = { NBA: 'basketball/nba', NHL: 'hockey/nhl', NFL: 'football/nfl', MLB: 'baseball/mlb' };
 
 const ptDate = (offsetDays = 0) => {
@@ -62,7 +71,7 @@ function checkCoverage(picks, date, problems, info) {
     const k = `${p.league} ${p.away} @ ${p.home}`;
     (games[k] = games[k] || new Set()).add(marketOf(p));
   }
-  info.push(`Tomorrow (${date}): ${Object.keys(games).length} US games with picks`);
+  info.push(`${MORNING ? 'Today' : 'Tomorrow'} (${date}): ${Object.keys(games).length} US games with picks`);
   for (const [g, ms] of Object.entries(games)) {
     const missing = ['ML', 'spread', 'total'].filter(m => !ms.has(m));
     if (missing.length) problems.push(`${g} is missing: ${missing.join(', ')}.`);
@@ -74,11 +83,15 @@ function checkCoverage(picks, date, problems, info) {
 // "LEAGUE|away|home" on team nicknames. null when the feed can't be read.
 async function ourFeedGames() {
   try {
-    const db = require('../src/db');
-    const rows = await db.getLatestSnapshot('gameOdds');
+    const sb = require('../src/db').getClient();
+    if (!sb) return null;
+    const { data } = await sb.from('sheet_snapshots').select('rows, captured_at')
+      .eq('entity', 'gameOdds').order('captured_at', { ascending: false }).limit(1);
+    const rows = data && data[0] && data[0].rows;
     if (!Array.isArray(rows) || rows.length < 2) return null;
     const set = new Set();
     for (const r of rows.slice(1)) set.add(`${r[1]}|${nick(r[3])}|${nick(r[2])}`);
+    set.capturedAt = data[0].captured_at;
     return set;
   } catch { return null; }
 }
@@ -92,6 +105,10 @@ async function checkEspn(games, date, problems, info) {
   // pickable (a note, no alert); a line there but no picks = a real problem.
   const feed = await ourFeedGames();
   const waiting = [];
+  if (MORNING && feed && feed.capturedAt) {
+    const ageH = (Date.now() - new Date(feed.capturedAt).getTime()) / 3.6e6;
+    if (ageH > FEED_MAX_AGE_H) problems.push(`The morning odds refresh didn't run: the newest odds are ${ageH.toFixed(1)} h old. Games that got their line overnight have no picks.`);
+  }
   for (const lg of US) {
     let j;
     try {
@@ -110,7 +127,7 @@ async function checkEspn(games, date, problems, info) {
       if (hit) continue;
       if (feed) {
         if (feed.has(`${lg}|${nick(away)}|${nick(home)}`)) {
-          problems.push(`${lg} ${away} @ ${home} (tomorrow) has a line at our books but no picks.`);
+          problems.push(`${lg} ${away} @ ${home} (${DAY}) has a line at our books but no picks.`);
         } else {
           waiting.push(`${lg} ${away} @ ${home}`);
         }
@@ -119,12 +136,14 @@ async function checkEspn(games, date, problems, info) {
       // Feed unreadable: fall back to ESPN's odds as before.
       const noLine = !(ev.competitions?.[0]?.odds || []).length;
       problems.push(noLine
-        ? `${lg} ${away} @ ${home} (tomorrow) has no picks yet — betting sites haven't posted a line. The 4:30 AM PT run should add it; check before the 5:30 AM window.`
-        : `${lg} ${away} @ ${home} (tomorrow) has no picks at all.`);
+        ? `${lg} ${away} @ ${home} (${DAY}) has no picks yet — betting sites haven't posted a line. The 4:30 AM PT run should add it; check before the 5:30 AM window.`
+        : `${lg} ${away} @ ${home} (${DAY}) has no picks at all.`);
     }
   }
   if (waiting.length) {
-    info.push(`No line at our books yet (the 4:30 AM PT run picks these up): ${waiting.join('; ')}`);
+    info.push(MORNING
+      ? `Still no line at our books this morning (can't be bet yet): ${waiting.join('; ')}`
+      : `No line at our books yet (the 4:30 AM PT run picks these up): ${waiting.join('; ')}`);
   }
 }
 
@@ -199,24 +218,24 @@ async function email(problems, info) {
   const to = (process.env.EMAIL_RECIPIENTS || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!GMAIL_USER || !GMAIL_APP_PASSWORD || !to.length) { console.warn('[app-check] email not configured — skipping.'); return; }
   const esc = (s) => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  const html = `<p><b>Tonight's app check found ${problems.length} problem(s):</b></p>
+  const html = `<p><b>${MORNING ? "This morning's" : "Tonight's"} app check found ${problems.length} problem(s):</b></p>
 <ul>${problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
 <p style="color:#666">${info.map(esc).join(' · ')}</p>
 <p style="color:#666">Paste this email into a Claude session to get it fixed.</p>`;
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD } });
-  await t.sendMail({ from: GMAIL_USER, to: to.join(', '), subject: `⚠️ Shadow Bets app check: ${problems.length} problem(s)`, html });
+  await t.sendMail({ from: GMAIL_USER, to: to.join(', '), subject: `⚠️ Shadow Bets ${MORNING ? 'morning ' : ''}app check: ${problems.length} problem(s)`, html });
   console.log('[app-check] alert email sent.');
 }
 
 async function main() {
   const problems = [], info = [];
-  const tomorrow = ptDate(1);
+  const tomorrow = ptDate(MORNING ? 0 : 1); // the day being checked
   const picks = await checkApi(problems, info);
   if (picks) {
     const games = checkCoverage(picks, tomorrow, problems, info);
     await checkEspn(games, tomorrow, problems, info);
   }
-  await checkBrowser(picks || [], tomorrow, problems, info);
+  if (!MORNING) await checkBrowser(picks || [], tomorrow, problems, info);
 
   console.log(info.join('\n'));
   if (!problems.length) { console.log('[app-check] all good — no email.'); return; }

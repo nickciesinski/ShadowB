@@ -68,3 +68,12 @@ jobs:
       - name: Trigger 4 — Top up predictions (idempotent)
         run: node src/triggers.js trigger4
         continue-on-error: true
+
+      # 2026-12-03 — confirm the top-up worked: every game today with a line
+      # at our books has ML + spread + total, and the odds were just refreshed.
+      # Emails Nick only if not. Runs even if a step above failed.
+      - name: Morning check — today's picks are all there
+        if: always()
+        run: node scripts/app-check.js --morning
+        env:
+          APP_URL: https://shadow-b-5x.vercel.app
