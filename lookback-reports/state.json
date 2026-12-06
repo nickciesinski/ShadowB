@@ -1,0 +1,147 @@
+{
+  "updated": "2026-12-06",
+  "cells": {
+    "NBA spread | clv": {},
+    "NBA spread | roi": {
+      "[[[\"assists_diff\",0.58],[\"defense_papg_diff\",0.57],[\"home_court_advantage\",0.97],[\"injury_weight_diff\",2.15],[\"opponent_fg_diff\",0.48],[\"pace_diff\",0],[\"rebounds_diff\",0.79],[\"trend_diff\",0.48]],1]": {
+        "streak": 1,
+        "desc": "defense_papg_diff 1.1→0.627, trend_diff 0.5→0.24, home_court_advantage 0.15→0.145, rebounds_diff 0.8→0.632, assists_diff 0.2→0.116, pace_diff 0.085→0, opponent_fg_diff 0.2125→0.102, injury_weight_diff 0.5→1.075",
+        "lastSeen": "2026-12-06"
+      }
+    },
+    "NBA moneyline | clv": {
+      "[[],0]": {
+        "streak": 1,
+        "desc": "all weights x0",
+        "lastSeen": "2026-12-06"
+      }
+    },
+    "NBA moneyline | roi": {
+      "[[[\"defensive_rating_diff\",0.57],[\"fg_percentage_diff\",0.93],[\"home_court_advantage\",1.14],[\"offensive_rating_diff\",0.85],[\"pace_diff\",0.66],[\"point_differential_diff\",1.24],[\"recent_form_l1_diff\",0.57],[\"recent_form_l5_diff\",0],[\"trend_diff\",1.02],[\"turnovers_diff\",0.92]],1]": {
+        "streak": 1,
+        "desc": "point_differential_diff 1.4→1.736, recent_form_l5_diff 0.5→0, recent_form_l1_diff 0.55→0.314, trend_diff 0.4→0.408, home_court_advantage 0.3→0.342, offensive_rating_diff 0.85→0.722, defensive_rating_diff 0.9→0.513, fg_percentage_diff 0.5→0.465, turnovers_diff -0.45→-0.414, pace_diff 0.085→0.056",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"assists_diff\",0.47],[\"defensive_rating_diff\",0.75],[\"fg_percentage_diff\",0.94],[\"home_court_advantage\",2.44],[\"momentum_diff\",1.4],[\"offense_ppg_diff\",1.29],[\"offensive_rating_diff\",0.6],[\"point_differential_diff\",1],[\"recent_form_l10_diff\",0.93],[\"trend_diff\",0.87]],1]": {
+        "streak": 1,
+        "desc": "point_differential_diff 1.4→1.4, offense_ppg_diff 0.9→1.161, recent_form_l10_diff 0.3→0.279, momentum_diff 0.55→0.77, trend_diff 0.4→0.348, home_court_advantage 0.3→0.732, offensive_rating_diff 0.85→0.51, defensive_rating_diff 0.9→0.675, fg_percentage_diff 0.5→0.47, assists_diff 0.15→0.07",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"defense_papg_diff\",1.3],[\"defensive_rating_diff\",0.56],[\"home_court_advantage\",2],[\"injury_weight_diff\",1.26],[\"momentum_diff\",0.63],[\"net_rating_diff\",1.11],[\"offense_ppg_diff\",0],[\"offensive_rating_diff\",1.96],[\"opponent_fg_diff\",1.37],[\"point_differential_diff\",0.65],[\"recent_form_l5_diff\",0.45]],1]": {
+        "streak": 1,
+        "desc": "point_differential_diff 1.4→0.91, offense_ppg_diff 0.9→0, defense_papg_diff 1.1→1.43, recent_form_l5_diff 0.5→0.225, momentum_diff 0.55→0.347, home_court_advantage 0.3→0.6, offensive_rating_diff 0.85→1.666, defensive_rating_diff 0.9→0.504, net_rating_diff 1.4→1.554, opponent_fg_diff 0.2125→0.291, injury_weight_diff 0.5→0.63",
+        "lastSeen": "2026-12-06"
+      }
+    },
+    "NBA total | clv": {},
+    "NBA total | roi": {
+      "set:v2.5 weights (shadow, not live)": {
+        "streak": 1,
+        "desc": "v2.5 weights (shadow, not live)",
+        "lastSeen": "2026-12-06"
+      },
+      "[[],0]": {
+        "streak": 1,
+        "desc": "all weights x0",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"fg_percentage_combined\",0.63],[\"pace_combined\",0],[\"pace_factor\",0.55],[\"recent_form_l1_diff\",1.1],[\"total_injury_weight\",2.28]],1]": {
+        "streak": 1,
+        "desc": "recent_form_l1_diff 0.25→0.275, pace_factor 0.75→0.413, pace_combined 1→0, fg_percentage_combined 0.3→0.189, total_injury_weight -0.3→-0.684",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"defense_papg_diff\",1.09],[\"offense_ppg_diff\",1.39],[\"pace_combined\",0],[\"point_differential_diff\",2.1],[\"recent_form_l3_diff\",0.99],[\"recent_form_l5_diff\",0.54],[\"three_point_combined\",1.49],[\"total_injury_weight\",1.87]],1]": {
+        "streak": 1,
+        "desc": "point_differential_diff 0.1→0.21, offense_ppg_diff 1→1.39, defense_papg_diff -0.8→-0.872, recent_form_l5_diff 0.1→0.054, recent_form_l3_diff 0.2→0.198, pace_combined 1→0, three_point_combined 0.2→0.298, total_injury_weight -0.3→-0.561",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"defense_papg_diff\",1.68],[\"fg_percentage_combined\",0.47],[\"offense_ppg_diff\",1.34],[\"offensive_rating_diff\",0],[\"pace_combined\",0],[\"recent_form_l3_diff\",0.46],[\"three_point_combined\",0.81],[\"total_injury_weight\",2.31]],1]": {
+        "streak": 1,
+        "desc": "offense_ppg_diff 1→1.34, defense_papg_diff -0.8→-1.344, recent_form_l3_diff 0.2→0.092, offensive_rating_diff 0.4→0, pace_combined 1→0, fg_percentage_combined 0.3→0.141, three_point_combined 0.2→0.162, total_injury_weight -0.3→-0.693",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"offense_ppg_diff\",1.98],[\"offensive_rating_diff\",1.99],[\"pace_combined\",0],[\"pace_factor\",0.4],[\"recent_form_l10_diff\",0.55],[\"three_point_combined\",1.13],[\"total_injury_weight\",1.23]],1]": {
+        "streak": 1,
+        "desc": "offense_ppg_diff 1→1.98, recent_form_l10_diff 0.05→0.028, offensive_rating_diff 0.4→0.796, pace_factor 0.75→0.3, pace_combined 1→0, three_point_combined 0.2→0.226, total_injury_weight -0.3→-0.369",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"defense_papg_diff\",2.09],[\"defensive_rating_diff\",0.51],[\"offense_ppg_diff\",0.81],[\"offensive_rating_diff\",2.36],[\"pace_combined\",0.45],[\"recent_form_l5_diff\",0.58],[\"three_point_combined\",0.71]],1]": {
+        "streak": 1,
+        "desc": "offense_ppg_diff 1→0.81, defense_papg_diff -0.8→-1.672, recent_form_l5_diff 0.1→0.058, offensive_rating_diff 0.4→0.944, defensive_rating_diff -0.3→-0.153, pace_combined 1→0.45, three_point_combined 0.2→0.142",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"fg_percentage_combined\",0.55],[\"offense_ppg_diff\",0],[\"pace_combined\",0.45],[\"pace_factor\",0.43],[\"point_differential_diff\",1.02],[\"recent_form_l1_diff\",0.88],[\"total_injury_weight\",1.97]],1]": {
+        "streak": 1,
+        "desc": "point_differential_diff 0.1→0.102, offense_ppg_diff 1→0, recent_form_l1_diff 0.25→0.22, pace_factor 0.75→0.323, pace_combined 1→0.45, fg_percentage_combined 0.3→0.165, total_injury_weight -0.3→-0.591",
+        "lastSeen": "2026-12-06"
+      }
+    },
+    "NFL spread | clv": {},
+    "NFL spread | roi": {},
+    "NFL moneyline | clv": {},
+    "NFL moneyline | roi": {},
+    "NFL total | clv": {},
+    "NFL total | roi": {},
+    "NHL moneyline | clv": {},
+    "NHL moneyline | roi": {},
+    "NHL total | clv": {
+      "[[[\"goal_differential_diff\",2.29],[\"offense_gf_diff\",0.58],[\"penalty_kill_diff\",1.47],[\"recent_form_l10_diff\",1.26],[\"recent_form_l3_diff\",1.74],[\"shots_combined\",0]],1]": {
+        "streak": 1,
+        "desc": "goal_differential_diff 0.1→0.229, offense_gf_diff 1→0.58, recent_form_l10_diff 0.05→0.063, recent_form_l3_diff 0.2→0.348, penalty_kill_diff -0.2→-0.294, shots_combined 0.3→0",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"combined_gf\",0.41],[\"defense_ga_diff\",0.44],[\"goaltending_factor\",0.76],[\"offense_gf_diff\",0.48],[\"power_play_diff\",0.45],[\"recent_form_l10_diff\",2.47],[\"recent_form_l1_diff\",1.65],[\"save_percentage_combined\",1.07],[\"total_injury_weight\",0.85]],1]": {
+        "streak": 1,
+        "desc": "offense_gf_diff 1→0.48, defense_ga_diff -0.287→-0.126, recent_form_l10_diff 0.05→0.124, recent_form_l1_diff 0.61→1.006, power_play_diff 0.1925→0.087, goaltending_factor -0.25→-0.19, save_percentage_combined -0.05→-0.054, combined_gf 0.35→0.143, total_injury_weight -0.148→-0.126",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"defense_ga_diff\",0.97],[\"goal_differential_diff\",2.22],[\"offense_gf_diff\",0.65],[\"penalty_kill_diff\",1.44],[\"power_play_diff\",0.5],[\"recent_form_l10_diff\",0.86],[\"recent_form_l1_diff\",0.58],[\"recent_form_l3_diff\",2.36],[\"recent_form_l5_diff\",1.11],[\"shots_combined\",0.76]],1]": {
+        "streak": 1,
+        "desc": "goal_differential_diff 0.1→0.222, offense_gf_diff 1→0.65, defense_ga_diff -0.287→-0.278, recent_form_l10_diff 0.05→0.043, recent_form_l5_diff 0.073→0.081, recent_form_l3_diff 0.2→0.472, recent_form_l1_diff 0.61→0.354, power_play_diff 0.1925→0.096, penalty_kill_diff -0.2→-0.288, shots_combined 0.3→0.228",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"combined_gf\",1.69],[\"goal_differential_diff\",0.98],[\"offense_gf_diff\",0],[\"recent_form_l1_diff\",2.11],[\"recent_form_l5_diff\",0.46],[\"save_percentage_combined\",0.59],[\"total_injury_weight\",0.98]],1]": {
+        "streak": 1,
+        "desc": "goal_differential_diff 0.1→0.098, offense_gf_diff 1→0, recent_form_l5_diff 0.073→0.034, recent_form_l1_diff 0.61→1.287, save_percentage_combined -0.05→-0.029, combined_gf 0.35→0.591, total_injury_weight -0.148→-0.145",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"defense_ga_diff\",0.4],[\"recent_form_l10_diff\",0.46],[\"recent_form_l3_diff\",2.45],[\"shots_combined\",0.41]],0.95]": {
+        "streak": 1,
+        "desc": "defense_ga_diff -0.287→-0.115, recent_form_l10_diff 0.05→0.023, recent_form_l3_diff 0.2→0.49, shots_combined 0.3→0.123, all weights x0.95",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"combined_gf\",0],[\"defense_ga_diff\",0.63],[\"offense_gf_diff\",0],[\"penalty_kill_diff\",1.24],[\"power_play_diff\",1.17],[\"recent_form_l10_diff\",0.84],[\"recent_form_l1_diff\",1.71],[\"recent_form_l3_diff\",1.98],[\"save_percentage_combined\",0.75],[\"shots_combined\",0.71]],1]": {
+        "streak": 1,
+        "desc": "offense_gf_diff 1→0, defense_ga_diff -0.287→-0.181, recent_form_l10_diff 0.05→0.042, recent_form_l3_diff 0.2→0.396, recent_form_l1_diff 0.61→1.043, power_play_diff 0.1925→0.225, penalty_kill_diff -0.2→-0.248, save_percentage_combined -0.05→-0.038, shots_combined 0.3→0.213, combined_gf 0.35→0",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"defense_ga_diff\",0.79],[\"power_play_diff\",0.59],[\"recent_form_l3_diff\",1.19],[\"recent_form_l5_diff\",0.42]],1]": {
+        "streak": 1,
+        "desc": "defense_ga_diff -0.287→-0.227, recent_form_l5_diff 0.073→0.031, recent_form_l3_diff 0.2→0.238, power_play_diff 0.1925→0.114",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"offense_gf_diff\",0],[\"penalty_kill_diff\",1.93],[\"power_play_diff\",0.85],[\"recent_form_l1_diff\",1.41],[\"total_injury_weight\",0.92]],1]": {
+        "streak": 1,
+        "desc": "offense_gf_diff 1→0, recent_form_l1_diff 0.61→0.86, power_play_diff 0.1925→0.164, penalty_kill_diff -0.2→-0.386, total_injury_weight -0.148→-0.136",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"combined_gf\",0.55],[\"goaltending_factor\",1.55],[\"offense_gf_diff\",0],[\"penalty_kill_diff\",0.46],[\"power_play_diff\",2.35],[\"recent_form_l10_diff\",0.8],[\"recent_form_l1_diff\",1.44],[\"recent_form_l3_diff\",0.81],[\"save_percentage_combined\",0.58]],1]": {
+        "streak": 1,
+        "desc": "offense_gf_diff 1→0, recent_form_l10_diff 0.05→0.04, recent_form_l3_diff 0.2→0.162, recent_form_l1_diff 0.61→0.878, power_play_diff 0.1925→0.452, penalty_kill_diff -0.2→-0.092, goaltending_factor -0.25→-0.388, save_percentage_combined -0.05→-0.029, combined_gf 0.35→0.193",
+        "lastSeen": "2026-12-06"
+      }
+    },
+    "NHL total | roi": {
+      "[[[\"combined_gf\",0],[\"defense_ga_diff\",0.63],[\"offense_gf_diff\",0],[\"penalty_kill_diff\",1.24],[\"power_play_diff\",1.17],[\"recent_form_l10_diff\",0.84],[\"recent_form_l1_diff\",1.71],[\"recent_form_l3_diff\",1.98],[\"save_percentage_combined\",0.75],[\"shots_combined\",0.71]],1]": {
+        "streak": 1,
+        "desc": "offense_gf_diff 1→0, defense_ga_diff -0.287→-0.181, recent_form_l10_diff 0.05→0.042, recent_form_l3_diff 0.2→0.396, recent_form_l1_diff 0.61→1.043, power_play_diff 0.1925→0.225, penalty_kill_diff -0.2→-0.248, save_percentage_combined -0.05→-0.038, shots_combined 0.3→0.213, combined_gf 0.35→0",
+        "lastSeen": "2026-12-06"
+      },
+      "[[[\"combined_gf\",1.69],[\"goal_differential_diff\",0.98],[\"offense_gf_diff\",0],[\"recent_form_l1_diff\",2.11],[\"recent_form_l5_diff\",0.46],[\"save_percentage_combined\",0.59],[\"total_injury_weight\",0.98]],1]": {
+        "streak": 1,
+        "desc": "goal_differential_diff 0.1→0.098, offense_gf_diff 1→0, recent_form_l5_diff 0.073→0.034, recent_form_l1_diff 0.61→1.287, save_percentage_combined -0.05→-0.029, combined_gf 0.35→0.591, total_injury_weight -0.148→-0.145",
+        "lastSeen": "2026-12-06"
+      }
+    }
+  }
+}
