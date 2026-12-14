@@ -45,7 +45,7 @@ jobs:
         run: |
           git config user.name "shadow-bets-bot"
           git config user.email "shadow-bets-bot@users.noreply.github.com"
-          git add config/injury-tuning.json weight-reviews/injury-tuning-*.json
+          git add config/injury-tuning.json  # weekly reports in weight-reviews/ are gitignored on purpose
           if [ "${{ steps.tune.outputs.params_changed }}" = "true" ]; then
             git add config/model-params.*.json
           fi

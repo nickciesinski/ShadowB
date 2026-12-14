@@ -76,7 +76,7 @@ jobs:
           git config user.email "shadow-bets-bot@users.noreply.github.com"
           # Promotion state + weekly report are committed EVERY run — the
           # streak must persist across weeks. Weights only change on applies.
-          git add config/weight-promotion-state.json weight-reviews/auto-apply-*.json
+          git add config/weight-promotion-state.json  # weekly reports in weight-reviews/ are gitignored on purpose
           if [ "${{ steps.sweep.outputs.applied }}" = "true" ]; then
             git add config/model-params.*.json
           fi
