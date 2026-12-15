@@ -156,7 +156,11 @@ if (typeof document !== 'undefined' && !document.getElementById('sb-custom-style
     .apnl{font:600 15px/1 var(--mono);text-align:right;letter-spacing:-.02em}
     .apnl.up{color:var(--win)}.apnl.dn{color:var(--loss)}.apnl.fl{color:var(--dim)}
     .apnl em{font-style:normal;font-size:9px;color:#565e68;margin-left:1px}
-    .clockbar{grid-column:5;height:4px;border-radius:2px;background:#191d22;position:relative;overflow:hidden}
+    .clk{grid-column:5;display:flex;flex-direction:column;gap:4px;min-width:0}
+    .gst{font:600 9px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .gst.live{color:var(--win)}.gst.done{color:var(--dim2)}
+    .acon .scw{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+    .clockbar{height:4px;border-radius:2px;background:#191d22;position:relative;overflow:hidden}
     .clockbar b{position:absolute;inset:0 auto 0 0;background:var(--line2);transition:width .6s ease}
     .r.locked .tri{display:none}
     .desel{margin-left:auto;background:none;border:1px solid var(--line2);border-radius:3px;color:var(--take);font:500 9px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px}
@@ -552,6 +556,20 @@ function sortGames(games) {
   });
 }
 
+
+// ── Live clock / FINAL label (e.g. "3rd 5:42", "Top 7th", "FINAL") ──
+function gameStatusLabel(game) {
+  if (!game || game.status === 'pre') return null;
+  if (game.status === 'postponed') return { text: 'PPD', cls: 'done' };
+  const raw = cleanTime(game.period || '');
+  if (game.status === 'post') return { text: /OT|SO|\/\d+/.test(raw) ? raw.replace(/^Final/i, 'FINAL') : 'FINAL', cls: 'done' };
+  const m = raw.match(/^(\d+:\d+(?:\.\d)?)\s*-\s*(.+)$/); // "5:42 - 3rd" -> "3rd 5:42"
+  return { text: (m ? `${m[2]} ${m[1]}` : raw.replace(/^End of /i, 'End ')) || 'LIVE', cls: 'live' };
+}
+function GameStatusTag({ game }) {
+  const s = gameStatusLabel(game);
+  return s ? <span className={`gst ${s.cls}`}>{s.text}</span> : null;
+}
 
 // ── Game Progress (0-1) for progress bar ────────────────────────────
 function getGameProgress(game) {
@@ -1130,7 +1148,7 @@ function PicksTab({ lockedView, novigOrders, markNovig, picks, liveGames, myBets
         {isPre
           ? <span className="apnl fl num">{stake(p).toFixed(2)}<em>u</em></span>
           : <span className={`apnl ${plCls} num`}>{pl >= 0 ? '+' : ''}{pl.toFixed(2)}<em>u</em></span>}
-        <div className="clockbar"><b style={{ width: `${Math.round(getGameProgress(game) * 100)}%` }}></b></div>
+        <div className="clk"><GameStatusTag game={game} /><div className="clockbar"><b style={{ width: `${Math.round(getGameProgress(game) * 100)}%` }}></b></div></div>
       </div>
     );
   };
@@ -1683,7 +1701,9 @@ function ScoresTab({ liveGames, picks, isBet, isFade, displayPick, lastUpdated, 
               <span className="lg">{game.league}</span>
               <span className="duo">{teamChip(game.away, game.league, true)}{teamChip(game.home, game.league, true)}</span>
               <span className="mt">{abbr(game.away)} <s>at</s> {abbr(game.home)}</span>
-              <span className="sc">{isPre ? cleanTime(game.period) : `${game.awayScore}–${game.homeScore}`}</span>
+              {isPre
+                ? <span className="sc">{cleanTime(game.period)}</span>
+                : <span className="scw"><span className="sc">{`${game.awayScore}–${game.homeScore}`}</span><GameStatusTag game={game} /></span>}
               {positionPips(myPicks)}
               {myPicks.length > 0
                 ? <span className={`pos apnl ${isPre ? 'fl' : d.dayPL > 0 ? 'up' : d.dayPL < 0 ? 'dn' : 'fl'}`}>{isPre ? myPicks.reduce((s, p) => s + stake(p), 0).toFixed(2) : `${d.dayPL >= 0 ? '+' : ''}${d.dayPL.toFixed(2)}`}<em>u</em></span>
