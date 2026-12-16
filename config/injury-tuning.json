@@ -1,6 +1,51 @@
 {
   "_comment": "Owned by scripts/injury-tuner.js (weekly). Which rating formula feeds injury_gap_diff, and the auto-promotion state per league. QUARANTINED = measured only, weight 0. PROMOTED = 3 straight weeks of out-of-sample improvement; the tuner sets the weight in model-params. Demotes itself on a bad week.",
-  "NBA": { "status": "QUARANTINED", "streak": 0, "variant": "v0", "weight": 0, "history": [] },
-  "NFL": { "status": "QUARANTINED", "streak": 0, "variant": "v0", "weight": 0, "history": [] },
-  "NHL": { "status": "QUARANTINED", "streak": 0, "variant": "v0", "weight": 0, "history": [] }
+  "NBA": {
+    "status": "QUARANTINED",
+    "streak": 0,
+    "variant": "v0",
+    "weight": 0,
+    "history": [
+      {
+        "date": "2026-12-15",
+        "verdict": "miss",
+        "variant": "v1",
+        "holdoutLift": 0.029,
+        "holdoutGames": 62,
+        "event": "reset"
+      }
+    ]
+  },
+  "NFL": {
+    "status": "QUARANTINED",
+    "streak": 0,
+    "variant": "v0",
+    "weight": 0,
+    "history": [
+      {
+        "date": "2026-12-15",
+        "verdict": "insufficient",
+        "variant": "v2",
+        "holdoutLift": -0.094,
+        "holdoutGames": 21,
+        "event": "none"
+      }
+    ]
+  },
+  "NHL": {
+    "status": "QUARANTINED",
+    "streak": 0,
+    "variant": "v0",
+    "weight": 0,
+    "history": [
+      {
+        "date": "2026-12-15",
+        "verdict": "degrade",
+        "variant": "v1",
+        "holdoutLift": -0.013,
+        "holdoutGames": 75,
+        "event": "reset"
+      }
+    ]
+  }
 }
