@@ -293,13 +293,16 @@ const TEAM_CODES = {
   'Manchester City': '382', 'Manchester United': '360', 'Newcastle United': '361',
   'Nottingham Forest': '393', 'Sunderland': '366', 'Tottenham Hotspur': '367',
   'West Ham United': '371', 'Wolverhampton Wanderers': '380',
+  // Promoted 2026-27 + the Odds API's spellings of existing clubs
+  'Coventry City': '388', 'Hull City': '306', 'Ipswich Town': '373',
+  'Bournemouth': '349', 'Brighton and Hove Albion': '331',
   // NBA
   'Atlanta Hawks': 'atl', 'Boston Celtics': 'bos', 'Brooklyn Nets': 'bkn', 'Charlotte Hornets': 'cha', 'Chicago Bulls': 'chi',
   'Cleveland Cavaliers': 'cle', 'Dallas Mavericks': 'dal', 'Denver Nuggets': 'den', 'Detroit Pistons': 'det', 'Golden State Warriors': 'gs',
   'Houston Rockets': 'hou', 'Los Angeles Clippers': 'lac', 'Los Angeles Lakers': 'lal', 'Memphis Grizzlies': 'mem', 'Miami Heat': 'mia',
   'Milwaukee Bucks': 'mil', 'Minnesota Timberwolves': 'min', 'New Orleans Pelicans': 'no', 'New York Knicks': 'ny', 'Oklahoma City Thunder': 'okc',
   'Orlando Magic': 'orl', 'Philadelphia 76ers': 'phi', 'Phoenix Suns': 'phx', 'Portland Trail Blazers': 'por', 'Sacramento Kings': 'sac',
-  'San Antonio Spurs': 'sa', 'Toronto Raptors': 'tor', 'Utah Jazz': 'utah', 'Washington Wizards': 'wsh',
+  'Indiana Pacers': 'ind', 'San Antonio Spurs': 'sa', 'Toronto Raptors': 'tor', 'Utah Jazz': 'utah', 'Washington Wizards': 'wsh',
   // NHL
   'Anaheim Ducks': 'ana', 'Arizona Coyotes': 'ari', 'Boston Bruins': 'bos', 'Buffalo Sabres': 'buf', 'Calgary Flames': 'cgy',
   'Carolina Hurricanes': 'car', 'Chicago Blackhawks': 'chi', 'Colorado Avalanche': 'col', 'Columbus Blue Jackets': 'cbj', 'Dallas Stars': 'dal',
@@ -2203,16 +2206,17 @@ function UnitsChart({ results }) {
   };
 
   return (
-    <div className="chart" style={{ display: 'block', padding: '14px 14px 10px' }}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 4 }}>
+    <div className="chart" style={{ display: 'block', padding: '12px 14px 8px', height: 150 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: 14 }}>
+        <span style={{ font: '500 9px/1 var(--mono)', letterSpacing: '.1em', color: 'var(--dim2)' }}>UNIT CURVE</span>
         <span style={{ font: '600 11px/1 var(--mono)', color: lineColor }}>{current >= 0 ? '+' : ''}{current.toFixed(2)}u</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: '100%', height: '100%', display: 'block' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: '100%', height: 'calc(100% - 14px)', display: 'block' }}>
         {/* Zero line */}
         <line x1={PAD_L} y1={zeroY} x2={W - PAD_R} y2={zeroY} stroke="#2A3138" strokeWidth="1" strokeDasharray="3,3" />
         {/* Y-axis labels */}
         <text x={PAD_L - 4} y={PAD_T + 4} fill="#7C848F" fontSize="8" textAnchor="end">{maxV >= 0 ? '+' : ''}{maxV.toFixed(1)}</text>
-        <text x={PAD_L - 4} y={zeroY + 3} fill="#7C848F" fontSize="8" textAnchor="end">0</text>
+        {zeroY - PAD_T > 10 && (H - PAD_B) - zeroY > 10 && <text x={PAD_L - 4} y={zeroY + 3} fill="#7C848F" fontSize="8" textAnchor="end">0</text>}
         <text x={PAD_L - 4} y={H - PAD_B} fill="#7C848F" fontSize="8" textAnchor="end">{minV.toFixed(1)}</text>
         {/* Fill area */}
         <path d={areaD} fill={fillColor} />
@@ -2347,10 +2351,7 @@ function ResultsTab({ results, gradedProps, isBet, isPropBet, lastUpdated, onCha
         toggles={[{ label: 'MINE', on: mineOnly, count: rangeAll.filter(r => inLeague(r) && isMine(r)).length, onClick: () => setMineOnly(v => !v) }]} />
 
       {filtered.length >= 2 && (
-        <div style={{ position: 'relative' }}>
-          <span style={{ position: 'absolute', top: 12, right: 14, font: '500 9px/1 var(--mono)', letterSpacing: '.1em', color: 'var(--dim2)', zIndex: 1 }}>UNIT CURVE</span>
-          <UnitsChart results={chartResults} />
-        </div>
+        <UnitsChart results={chartResults} />
       )}
 
       {!filtered.length && <div className="empty">{showProps ? 'No graded prop results for this period.' : 'No graded results for this period.'}</div>}
