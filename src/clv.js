@@ -16,6 +16,61 @@ const ESPN_PATH = {
 // performance_log market names -> odds-feed market keys
 const MARKET_MAP = { moneyline: 'h2h', spread: 'spreads', total: 'totals' };
 
+// 2026-12-19 — line-move adjustment for spread/total CLV.
+//
+// The close no-vig probability is the chance of covering the CLOSING line. When
+// the line moved, our ticket is on a different number, so comparing the two
+// probabilities directly ignores the points. Example: Magic -7.5 locked, close
+// -9 at -110/-110 (50%). We hold the better number, but the old math compared
+// 50% to our 51% at -7.5 and called it a loss. Since 10/31 that mislabeled 84
+// of 166 NBA spread rows whose line moved, and 112 of 217 NBA totals.
+//
+// Fix: move the close probability onto our line with a normal approximation of
+// the final margin (or final total). Typical standard deviations per sport.
+// Unknown sport/market → no adjustment (old behaviour).
+const LINE_SD = {
+  NBA: { spread: 12, total: 18 },
+  NFL: { spread: 13.5, total: 13 },
+  NHL: { spread: 2.2, total: 2.2 },
+  MLB: { spread: 4.3, total: 4.3 },
+};
+function normCdf(z) {
+  // Abramowitz-Stegun 7.1.26 (|error| < 1.5e-7)
+  const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z / 2);
+  return z >= 0 ? (1 + y) / 2 : (1 - y) / 2;
+}
+function normInv(p) {
+  // Acklam's rational approximation
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155211331];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const pl = 0.02425;
+  if (p < pl) { const q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { const q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  const q = p - 0.5, r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+/**
+ * Probability of OUR ticket winning, given the close no-vig probability of the
+ * closing line. Spread: line is the picked side's handicap (more points =
+ * better). Total: Over wants a lower number, Under a higher one.
+ */
+function closeProbAtTicketLine({ league, market, pick, ticketLine, closeLine, closeProb }) {
+  const tl = Number(ticketLine), cl = Number(closeLine), p = Number(closeProb);
+  if (!Number.isFinite(p) || p <= 0 || p >= 1) return closeProb;
+  if (!Number.isFinite(tl) || !Number.isFinite(cl) || tl === cl) return closeProb;
+  const sd = LINE_SD[league] && LINE_SD[league][market];
+  if (!sd) return closeProb;
+  let pts;
+  if (market === 'spread') pts = tl - cl;
+  else if (market === 'total') pts = /over/i.test(pick || '') ? cl - tl : tl - cl;
+  else return closeProb;
+  const out = normCdf(normInv(p) + pts / sd);
+  return Math.round(Math.min(0.999, Math.max(0.001, out)) * 1e4) / 1e4;
+}
+
 function median(arr) {
   const s = [...arr].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
@@ -238,7 +293,7 @@ async function freezeClosedTickets() {
 
   const nowIso = new Date().toISOString();
   const { data: tickets } = await sb.from('performance_log')
-    .select('pick_id, odds, open_odds, open_line, placed_novig_prob, last_seen_odds, last_seen_line, last_seen_opp_odds, last_seen_at, commence_time')
+    .select('pick_id, league, market, pick, line, odds, open_odds, open_line, placed_novig_prob, last_seen_odds, last_seen_line, last_seen_opp_odds, last_seen_at, commence_time')
     .eq('pick_regime', 'v2_clv').eq('status', 'open')
     .lte('commence_time', nowIso);
   if (!tickets || !tickets.length) return { frozen: 0 };
@@ -279,7 +334,12 @@ async function freezeClosedTickets() {
     // the Phase 7 optimizer must filter on clv_basis='novig'.
     let clvProbDelta = null, clvBasis = null;
     if (closeNovig != null && t.placed_novig_prob != null) {
-      clvProbDelta = Math.round((closeNovig - Number(t.placed_novig_prob)) * 1e4) / 1e4;
+      const ticketLine = t.line != null ? t.line : t.open_line;
+      const closeAtOurs = closeProbAtTicketLine({
+        league: t.league, market: t.market, pick: t.pick,
+        ticketLine, closeLine, closeProb: closeNovig,
+      });
+      clvProbDelta = Math.round((closeAtOurs - Number(t.placed_novig_prob)) * 1e4) / 1e4;
       clvBasis = 'novig';
       novig++;
     } else if (openImplied != null && closeImplied != null) {
@@ -470,4 +530,4 @@ async function gradeClosedTickets() {
   return { graded, unmatched };
 }
 
-module.exports = { rollLastSeen, freezeClosedTickets, gradeClosedTickets, gradeTicket };
+module.exports = { rollLastSeen, freezeClosedTickets, gradeClosedTickets, gradeTicket, closeProbAtTicketLine };
