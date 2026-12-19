@@ -37,3 +37,4 @@ where result is not null
 group by 1, 2 order by 1, 2;
 ```
 | v2.5.1-2026-12-03 | 2026-12-03 | NHL moneyline, NBA total and NBA spread weights back to v2.4.1 (NHL total v2.5 change kept: passed the new check): the v2.5 sets made picks overconfident (CBJ@CAR 99% vs 73% market). v2.5 rows left out of look-backs; v2.5 sets kept as tracked shadow configs. Weekly look-back now rejects sets that get worse at matching the closing price | NHL (ML), NBA (spread, totals) |
+| v2.5.2-2026-12-19 | 2026-12-19 | Injury player matching: a last-name guess must be on the same team and unique (was: first player in the league with that last name — e.g. Kaytron Allen read as Josh Allen); name suffixes (Jr., III) dropped. New candidate injury_fresh_diff at weight 0 (recency-weighted, injured reserve included). CLV for spreads/totals now adjusted for line moves (measurement only, backfilled). No weight changes | all (injury values; small) |

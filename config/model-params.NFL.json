@@ -81,7 +81,8 @@
     "nfl_pf_l3_diff": 0,
     "nfl_pa_l3_diff": 0,
     "nfl_margin_l3_surge_diff": 0,
-    "nfl_game_pts_l3_surge": 0
+    "nfl_game_pts_l3_surge": 0,
+    "injury_fresh_diff": 0
   },
   "spread": {
     "nfl_points_margin": 0,
@@ -137,7 +138,8 @@
     "nfl_pf_l3_diff": 0,
     "nfl_pa_l3_diff": 0,
     "nfl_margin_l3_surge_diff": 0,
-    "nfl_game_pts_l3_surge": 0
+    "nfl_game_pts_l3_surge": 0,
+    "injury_fresh_diff": 0
   },
   "total": {
     "nfl_points_margin": 0,

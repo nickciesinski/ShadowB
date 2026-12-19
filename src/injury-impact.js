@@ -24,6 +24,14 @@ let _teamInjuries = null; // { "NBA|BOS": 0.3, "NHL|TOR": 0.7, ... }
 // player and his replacement (src/injury-replacement.js). Measured at
 // weight 0 alongside the old score before it is trusted.
 let _teamInjuryGap = null; // { "v0|NBA|BOS": 0.42, ... } — one entry per rating formula
+// 2026-12-19 — "fresh" injury score: every absence (injured reserve included)
+// weighted by how NEW it is. Full weight for 2 days, then half-life 5 days.
+// A player out since October is already in the team's results; a star ruled
+// out yesterday is not. Look-back (Nov–Dec, 333 NHL games): this score's
+// away-minus-home gap correlated +0.32 with the price moving toward the
+// healthier team after 7 PM, vs +0.10 for the live score. Weight 0 until the
+// weekly feature-CLV report confirms it.
+let _teamInjuryFresh = null; // { "NHL|COL": 0.41, ... }
 const GAP_VARIANTS = ['v0', 'v1', 'v2'];
 
 // Position → importance score. 'G' means goalie in the NHL (the one player
@@ -100,7 +108,7 @@ async function buildPlayerLookup() {
         else if (score >= 50) tier = 'B';
         else if (score >= 30) tier = 'C';
 
-        const normName = name.toLowerCase().replace(/[^a-z\s]/g, '').trim();
+        const normName = normalizeName(name);
         lookup[`${league}|${normName}`] = { team, league, tier, score };
       }
     } catch (e) {
@@ -169,14 +177,17 @@ const LONG_TERM = new Set(['injured reserve', 'ir', '60-day-il', 'suspension', '
 /**
  * Normalize a player name for fuzzy matching
  */
+const NAME_SUFFIX = /\s+(jr|sr|ii|iii|iv|v)$/;
 function normalizeName(name) {
-  return (name || '').toLowerCase().replace(/[^a-z\s]/g, '').trim();
+  return (name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ').trim()
+    .replace(NAME_SUFFIX, '');
 }
 
 /**
  * Look up a player in the roster. Tries exact match first, then partial.
  */
-function findPlayer(lookup, league, playerName) {
+function findPlayer(lookup, league, playerName, team) {
   const norm = normalizeName(playerName);
   if (!norm) return null;
 
@@ -191,15 +202,24 @@ function findPlayer(lookup, league, playerName) {
     }
   }
 
-  // Partial match — last name only (handles "J. Smith" vs "John Smith")
+  // Partial match — last name only (handles "J. Smith" vs "John Smith").
+  // 2026-12-19: only on the SAME team, and only when exactly one player there
+  // has that last name. The old version took the first player in the league
+  // with the last name: Jimmy Butler III became Trey Murphy III ("iii"),
+  // Kaytron Allen became Josh Allen, and all 126 NFL fallbacks on 12-19 were
+  // the wrong player. No team = no guess.
+  const want = String(team || '').trim().toUpperCase();
+  if (!want) return null;
   const parts = norm.split(/\s+/);
   const lastName = parts[parts.length - 1];
   if (lastName.length >= 3) {
     const prefix = league ? `${league}|` : '';
+    const hits = [];
     for (const [key, val] of Object.entries(lookup)) {
       if (prefix && !key.startsWith(prefix)) continue;
-      if (key.endsWith(` ${lastName}`)) return val;
+      if (key.endsWith(` ${lastName}`) && String(val.team || '').toUpperCase() === want) hits.push(val);
     }
+    if (hits.length === 1) return hits[0];
   }
 
   return null;
@@ -215,6 +235,7 @@ async function loadInjuryImpact() {
   if (_teamInjuries) return _teamInjuries;
   _teamInjuries = {};
   _teamInjuryGap = {};
+  _teamInjuryFresh = {};
   const statusByPlayer = {}; // "NBA|lebron james" → "out" (incl. long-term)
 
   // Build player lookup from all 4 league stat sheets
@@ -304,7 +325,7 @@ async function loadInjuryImpact() {
           const statusMult = STATUS_MULTIPLIER[status] || 0.50;
 
           if (playerName) {
-            const info = findPlayer(playerLookup, league, playerName);
+            const info = findPlayer(playerLookup, league, playerName, team);
             if (info) {
               // Tier-weighted severity × status multiplier
               severity = (TIER_SEVERITY[info.tier] || TIER_SEVERITY.C) * statusMult;
@@ -351,12 +372,94 @@ async function loadInjuryImpact() {
     console.warn('[injury-impact] Replacement-gap scoring failed:', e.message);
   }
 
+  // Fresh score from the stored daily injury history (Supabase).
+  try {
+    const hist = await loadInjuryHistory(35);
+    if (hist && hist.length) {
+      _teamInjuryFresh = computeFreshInjury(hist, playerLookup);
+      console.log(`[injury-impact] Fresh injury scores for ${Object.keys(_teamInjuryFresh).length} teams (${hist.length} history rows)`);
+    }
+  } catch (e) {
+    console.warn('[injury-impact] Fresh injury scoring failed:', e.message);
+  }
+
   const teamCount = Object.keys(_teamInjuries).filter(k => _teamInjuries[k] > 0).length;
   if (teamCount > 0) {
     console.log(`[injury-impact] Final injury scores for ${teamCount} teams`);
   }
 
   return _teamInjuries;
+}
+
+async function loadInjuryHistory(days) {
+  const db = require('./db');
+  const sb = db.getClient && db.getClient();
+  if (!sb) return null;
+  const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+  return db.pagedSelect(() => sb.from('daily_injuries')
+    .select('date, league, team, player, status').gte('date', since)
+    .order('date', { ascending: true }).order('id', { ascending: true }), 'injury history');
+}
+
+const FRESH_STATUS = { out: 1, 'injured reserve': 1, suspension: 1, suspended: 1, doubtful: 0.75, questionable: 0.4, 'day-to-day': 0.3, probable: 0.1 };
+
+/** Importance from the real rating only; unrated or minor players count a little. */
+function freshPlayerWeight(info) {
+  if (!info || !info.rated || !Number.isFinite(info.score)) return 0.05;
+  if (info.score >= 85) return 0.5;
+  if (info.score >= 68) return 0.35;
+  if (info.score >= 60) return 0.2;
+  return 0.05;
+}
+
+/** 1 for the first 2 days on the list, then halves every 5 days. */
+function freshDecay(daysListed) {
+  return daysListed <= 2 ? 1 : Math.pow(0.5, (daysListed - 2) / 5);
+}
+
+/**
+ * Per-team fresh score from the daily injury history. Uses the LATEST date in
+ * the history as "today"; a player's days-listed counts back over consecutive
+ * daily snapshots with the same team.
+ * @param {Array<{date,league,team,player,status}>} rows
+ * @returns {Object} "LEAGUE|TEAM" -> score (uncapped, ~0-2)
+ */
+function computeFreshInjury(rows, lookup = {}) {
+  const byLeagueLatest = {};
+  for (const r of rows) {
+    const L = String(r.league || '').toUpperCase();
+    const d = String(r.date || '').slice(0, 10);
+    if (!byLeagueLatest[L] || d > byLeagueLatest[L]) byLeagueLatest[L] = d;
+  }
+  const seen = new Set(); // "L|team|player|date"
+  for (const r of rows) {
+    seen.add(`${String(r.league).toUpperCase()}|${String(r.team).toUpperCase()}|${normalizeName(r.player)}|${String(r.date).slice(0, 10)}`);
+  }
+  const dayBefore = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+  const out = {};
+  for (const r of rows) {
+    const L = String(r.league || '').toUpperCase();
+    const d = String(r.date || '').slice(0, 10);
+    if (d !== byLeagueLatest[L]) continue;
+    const team = String(r.team || '').toUpperCase();
+    const name = normalizeName(r.player);
+    if (!team || !name) continue;
+    const mult = FRESH_STATUS[String(r.status || '').trim().toLowerCase()];
+    if (!mult) continue;
+    let days = 0, cur = d;
+    while (days < 60 && seen.has(`${L}|${team}|${name}|${dayBefore(cur)}`)) { days++; cur = dayBefore(cur); }
+    const info = findPlayer(lookup, L, r.player, team);
+    const k = `${L}|${team}`;
+    out[k] = (out[k] || 0) + freshPlayerWeight(info) * mult * freshDecay(days);
+  }
+  for (const k of Object.keys(out)) out[k] = Math.round(out[k] * 1e4) / 1e4;
+  return out;
+}
+
+/** Fresh injury score for a team (0 = no new absences). */
+function getTeamInjuryFresh(league, teamAbbr) {
+  if (!_teamInjuryFresh) return 0;
+  return _teamInjuryFresh[`${league}|${teamAbbr}`] || 0;
 }
 
 /**
@@ -403,11 +506,13 @@ function getTeamInjuryGap(league, teamAbbr, variant = 'v0') {
 function resetInjuryCache() {
   _teamInjuries = null;
   _teamInjuryGap = null;
+  _teamInjuryFresh = null;
 }
 
 /** Seed the cache directly (tests). */
-function setInjuryScores(map, gapMap = {}) {
+function setInjuryScores(map, gapMap = {}, freshMap = {}) {
   _teamInjuries = { ...map };
+  _teamInjuryFresh = { ...freshMap };
   // Tests pass "NBA|BOS" keys for the default formula.
   _teamInjuryGap = {};
   for (const [k, v] of Object.entries(gapMap)) _teamInjuryGap[/^v\d\|/.test(k) ? k : `v0|${k}`] = v;
@@ -420,6 +525,10 @@ module.exports = {
   loadInjuryImpact,
   getTeamInjuryScore,
   getTeamInjuryGap,
+  getTeamInjuryFresh,
+  computeFreshInjury,
+  findPlayer,
+  normalizeName,
   resetInjuryCache,
   setInjuryScores,
 };

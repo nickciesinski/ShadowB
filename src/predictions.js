@@ -58,7 +58,8 @@ const paramStore = require('./param-store');
 // 2026-12-03 — v2.5.1: NHL moneyline and NBA total weights back to v2.4.1 (v2.5
 // sets were overconfident: CBJ@CAR 99% vs a 73% market). v2.5 rows are left out
 // of look-backs (src/excluded-versions.js); v2.5 sets tracked as shadow configs.
-const MODEL_VERSION = 'v2.5.1-2026-12-03';
+// 2026-12-19 — v2.5.2: injury name matching fixed (same-team only); injury_fresh_diff candidate at weight 0.
+const MODEL_VERSION = 'v2.5.2-2026-12-19';
 const WEIGHTS_HASH_CACHE = {};
 
 function weightsHashFor(league) {

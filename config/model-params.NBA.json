@@ -64,7 +64,8 @@
     "nba_margin_l10_diff": 0,
     "nba_margin_l5_surge_diff": 0,
     "nba_game_pts_l5_surge": 0,
-    "nba_pace_est": 0
+    "nba_pace_est": 0,
+    "injury_fresh_diff": 0
   },
   "spread": {
     "nba_pace_adj_net": 0,
@@ -108,7 +109,8 @@
     "nba_margin_l10_diff": 0,
     "nba_margin_l5_surge_diff": 0,
     "nba_game_pts_l5_surge": 0,
-    "nba_pace_est": 0
+    "nba_pace_est": 0,
+    "injury_fresh_diff": 0
   },
   "total": {
     "nba_pace_adj_net": 0,

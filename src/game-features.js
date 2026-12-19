@@ -9,7 +9,7 @@ const { buildInjuryFeatures } = require('./nfl-injuries');
 const { buildNflFormFeatures } = require('./nfl-form');
 const { buildArenaFeatures } = require('./arena-context');
 const { buildArenaFormFeatures } = require('./arena-form');
-const { getTeamInjuryScore, getTeamInjuryGap } = require('./injury-impact');
+const { getTeamInjuryScore, getTeamInjuryGap, getTeamInjuryFresh } = require('./injury-impact');
 
 // Which rating formula the injury tuner has picked per league (default v0).
 let _injuryTuning = null;
@@ -243,6 +243,9 @@ function extractFeatures(home, away, scheduleInfo, league, ctx = {}) {
   f.home_injury_gap = homeGap;
   f.away_injury_gap = awayGap;
   f.injury_gap_diff = awayGap - homeGap; // positive = away hurt more = good for home
+  // CANDIDATE (weight 0): new absences weighted by recency, IR included.
+  // See injury-impact.js computeFreshInjury.
+  f.injury_fresh_diff = getTeamInjuryFresh(league, awayAbbr) - getTeamInjuryFresh(league, homeAbbr);
 
   // ── Schedule/rest ──
   if (scheduleInfo) {

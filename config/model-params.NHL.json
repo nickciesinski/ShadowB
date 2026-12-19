@@ -64,7 +64,8 @@
     "nhl_margin_l5_surge_diff": 0,
     "nhl_game_pts_l5_surge": 0,
     "nhl_sv_l5_diff": 0,
-    "nhl_sv_l5_surge_diff": 0
+    "nhl_sv_l5_surge_diff": 0,
+    "injury_fresh_diff": 0
   },
   "spread": {
     "nhl_goal_diff": 0,
@@ -107,7 +108,8 @@
     "nhl_margin_l5_surge_diff": 0,
     "nhl_game_pts_l5_surge": 0,
     "nhl_sv_l5_diff": 0,
-    "nhl_sv_l5_surge_diff": 0
+    "nhl_sv_l5_surge_diff": 0,
+    "injury_fresh_diff": 0
   },
   "total": {
     "nhl_goal_diff": 0,
