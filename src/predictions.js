@@ -59,7 +59,8 @@ const paramStore = require('./param-store');
 // sets were overconfident: CBJ@CAR 99% vs a 73% market). v2.5 rows are left out
 // of look-backs (src/excluded-versions.js); v2.5 sets tracked as shadow configs.
 // 2026-12-19 — v2.5.2: injury name matching fixed (same-team only); injury_fresh_diff candidate at weight 0.
-const MODEL_VERSION = 'v2.5.2-2026-12-19';
+// 2026-12-20 — v2.5.3: stake sizing only — NBA/NHL keep 15% of the claimed edge (config/prob-shrink.json), was 50%.
+const MODEL_VERSION = 'v2.5.3-2026-12-20';
 const WEIGHTS_HASH_CACHE = {};
 
 function weightsHashFor(league) {
