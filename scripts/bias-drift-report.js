@@ -14,6 +14,18 @@
 // plus the live weights (config/model-params.*.json): total market anchor and
 // sp_prob. Writes bias-drift-reports/<date>.md. Never writes weights/picks.
 //
+// 2026-12-24: three checks stopped flagging what Nick's own rules cause
+// (NHL ML had raised the same alarms every week since 10/31):
+//   - Home% only counts when the model picks home teams more (or less) often
+//     than the home team was the market favorite in those same games. A slate
+//     of home favorites is not a home bias.
+//   - Staked moneyline Fav% is skipped in leagues whose underdogs are
+//     tracking-only (config/approval-thresholds.json trackingOnlyMlUnderdogs):
+//     100% favorites there is the rule, not drift.
+//   - "Model vs blind favorites" alarms on STAKED picks (real money) over the
+//     same 60 days, not on tracking picks; underdog ROI doesn't alarm where
+//     underdogs are tracking-only.
+//
 // Usage: node scripts/bias-drift-report.js [--dry-run]
 // =============================================================
 
@@ -37,6 +49,17 @@ const BLIND_MIN_N = 60;      // picks before "model loses to blind favorites" co
 const DOG_MIN_N = 40;        // underdog picks before their ROI counts
 const DOG_ROI_ALARM = -10;   // underdog picks losing 10%+ per bet
 const WATCH_MARGIN = 3;
+// Home% within this many points of "how often the home team was the market
+// favorite" in the same picks is explained by the slate, not a home bias.
+const HOME_EXPLAINED_PTS = 15;
+
+/** Leagues whose moneyline underdogs are tracking-only by rule. */
+function mlDogRuleLeagues(file) {
+  try {
+    const t = JSON.parse(fs.readFileSync(file || path.join(__dirname, '..', 'config', 'approval-thresholds.json'), 'utf8'));
+    return new Set(Object.entries(t.leagues || {}).filter(([, v]) => v && v.trackingOnlyMlUnderdogs).map(([k]) => k.toUpperCase()));
+  } catch (e) { return new Set(); }
+}
 
 function normMarket(s) {
   const m = String(s || '').toLowerCase();
@@ -67,7 +90,7 @@ const RANK = { '—': 0, OK: 1, WATCH: 2, DRIFT: 3 };
 function worst(...vs) { return vs.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), '—'); }
 
 /** Lean stats for one set of rows of a single market. */
-function cellStats(rows, market) {
+function cellStats(rows, market, opts = {}) {
   const out = { n: rows.length };
   if (market === 'total') {
     let o = 0, u = 0;
@@ -79,20 +102,27 @@ function cellStats(rows, market) {
     out.verdict = verdict(out.overPct, BANDS.over);
     return out;
   }
-  let h = 0, a = 0, fav = 0, priced = 0;
+  let h = 0, a = 0, fav = 0, priced = 0, homeFav = 0, sided = 0;
   for (const r of rows) {
     const { away, home } = splitGame(r.game);
     const pick = String(r.pick || '').trim();
-    if (pick && pick === home) h++; else if (pick && pick === away) a++;
+    const isHome = pick && pick === home, isAway = pick && pick === away;
+    if (isHome) h++; else if (isAway) a++;
     const x = Number(market === 'spread' ? r.line : r.odds);
     if (r[market === 'spread' ? 'line' : 'odds'] != null && Number.isFinite(x) && x !== 0) {
       priced++; if (x < 0) fav++;
+      // Was the HOME team the market favorite in this game?
+      if (isHome || isAway) { sided++; if ((x < 0) === Boolean(isHome)) homeFav++; }
     }
   }
   out.homePct = pct(h, h + a); out.home = h; out.ha = h + a;
   out.favPct = pct(fav, priced); out.fav = fav; out.priced = priced;
-  const vHome = verdict(out.homePct, BANDS.home);
-  const vFav = verdict(out.favPct, market === 'spread' ? BANDS.spreadFav : BANDS.mlFav);
+  out.homeFavPct = pct(homeFav, sided);
+  out.homeExplained = out.homePct !== null && out.homeFavPct !== null
+    && Math.abs(out.homePct - out.homeFavPct) <= HOME_EXPLAINED_PTS;
+  out.favByRule = Boolean(opts.favByRule);
+  const vHome = out.homeExplained ? (out.homePct === null ? '—' : 'OK') : verdict(out.homePct, BANDS.home);
+  const vFav = out.favByRule ? '—' : verdict(out.favPct, market === 'spread' ? BANDS.spreadFav : BANDS.mlFav);
   out.verdict = worst(vHome, vFav);
   return out;
 }
@@ -123,11 +153,12 @@ function payout(odds) {
  * 1 unit each? Uses the other side's price (close, else last seen) for the
  * favorites the model passed on. ROI in % per bet.
  */
-function blindFavCheck(rows) {
+function blindFavCheck(rows, opts = {}) {
+  const dogRule = opts.dogRuleLeagues || mlDogRuleLeagues();
   const out = [];
   for (const lg of LEAGUES) {
     const ml = rows.filter(r => String(r.league || '').toUpperCase() === lg && normMarket(r.market) === 'moneyline');
-    const model = [], blind = [], favs = [], dogs = [];
+    const model = [], staked = [], blind = [], favs = [], dogs = [];
     for (const r of ml) {
       const res = String(r.result || '').trim().toUpperCase();
       if (res !== 'W' && res !== 'L') continue;
@@ -136,6 +167,7 @@ function blindFavCheck(rows) {
       if (pay === null) continue;
       const ret = won ? pay : -1;
       model.push(ret);
+      if (String(r.approval_status || '').trim().toLowerCase() === 'approved') staked.push(ret);
       if (Number(r.odds) < 0) { favs.push(ret); blind.push(ret); }
       else {
         dogs.push(ret);
@@ -144,12 +176,15 @@ function blindFavCheck(rows) {
       }
     }
     const roi = (a) => (a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 1000) / 10 : null);
-    const b = { league: lg, n: model.length, model: roi(model), blind: roi(blind), blindN: blind.length,
-      favs: roi(favs), favN: favs.length, dogs: roi(dogs), dogN: dogs.length, issues: [] };
-    if (b.n >= BLIND_MIN_N && b.model !== null && b.blind !== null && b.model <= b.blind) {
-      b.issues.push(`${lg} moneyline picks (${b.model}% per bet, ${b.n} bets) did no better than blindly betting every favorite (${b.blind}%).`);
+    const b = { league: lg, n: model.length, model: roi(model), staked: roi(staked), stakedN: staked.length,
+      blind: roi(blind), blindN: blind.length,
+      favs: roi(favs), favN: favs.length, dogs: roi(dogs), dogN: dogs.length,
+      dogsTrackingOnly: dogRule.has(lg), issues: [] };
+    // Real money only: tracking picks were never bet, so they can't cost anything.
+    if (b.stakedN >= BLIND_MIN_N && b.staked !== null && b.blind !== null && b.staked <= b.blind) {
+      b.issues.push(`${lg} staked moneyline picks (${b.staked}% per bet, ${b.stakedN} bets) did no better than blindly betting every favorite (${b.blind}%).`);
     }
-    if (b.dogN >= DOG_MIN_N && b.dogs !== null && b.dogs <= DOG_ROI_ALARM) {
+    if (!b.dogsTrackingOnly && b.dogN >= DOG_MIN_N && b.dogs !== null && b.dogs <= DOG_ROI_ALARM) {
       b.issues.push(`${lg} underdog moneyline picks are losing ${Math.abs(b.dogs)}% per bet (${b.dogN} bets).`);
     }
     out.push(b);
@@ -158,14 +193,16 @@ function blindFavCheck(rows) {
 }
 
 /** Build the per-league x market table from Supabase-shaped rows. */
-function analyze(rows) {
+function analyze(rows, opts = {}) {
+  const dogRule = opts.dogRuleLeagues || mlDogRuleLeagues();
   const cells = [];
   for (const lg of LEAGUES) {
     for (const mk of MARKETS) {
       const all = rows.filter(r => String(r.league || '').toUpperCase() === lg && normMarket(r.market) === mk);
       if (!all.length) continue;
       const staked = all.filter(r => String(r.approval_status || '').trim().toLowerCase() === 'approved');
-      cells.push({ league: lg, market: mk, all: cellStats(all, mk), staked: cellStats(staked, mk) });
+      const favByRule = mk === 'moneyline' && dogRule.has(lg);
+      cells.push({ league: lg, market: mk, all: cellStats(all, mk), staked: cellStats(staked, mk, { favByRule }) });
     }
   }
   return cells;
@@ -202,8 +239,8 @@ function fmtCell(c, market) {
     };
   }
   return {
-    lean: `Home ${P(c.all.homePct)} / ${P(c.staked.homePct)}`,
-    fav: `${P(c.all.favPct)} / ${P(c.staked.favPct)}${market === 'moneyline' ? ' (note)' : ''}`,
+    lean: `Home ${P(c.all.homePct)} / ${P(c.staked.homePct)} (home was fav ${P(c.all.homeFavPct)} / ${P(c.staked.homeFavPct)})`,
+    fav: `${P(c.all.favPct)} / ${P(c.staked.favPct)}${c.staked.favByRule ? ' (staked: dogs tracking-only by rule)' : ''}`,
     note: s(c.all),
   };
 }
@@ -222,10 +259,13 @@ function listProblems({ rows, cells, weights, blindFav }) {
       if (c.market === 'total') bits.push(`Over ${x.overPct}%`);
       else {
         const [hl, hh] = BANDS.home;
-        if (x.homePct !== null && (x.homePct < hl || x.homePct > hh)) bits.push(`home team ${x.homePct}%`);
+        if (!x.homeExplained && x.homePct !== null && (x.homePct < hl || x.homePct > hh)) {
+          bits.push(`home team ${x.homePct}% (home team was the favorite in ${x.homeFavPct ?? '?'}%)`);
+        }
         const [fl, fh] = c.market === 'spread' ? BANDS.spreadFav : BANDS.mlFav;
-        if (x.favPct !== null && (x.favPct < fl || x.favPct > fh)) bits.push(`favorites ${x.favPct}%`);
+        if (!x.favByRule && x.favPct !== null && (x.favPct < fl || x.favPct > fh)) bits.push(`favorites ${x.favPct}%`);
       }
+      if (!bits.length) continue;
       out.push(`${c.league} ${c.market}${label}: ${bits.join(', ')} of ${x.n} picks this week.`);
     }
   }
@@ -241,7 +281,7 @@ function buildMarkdown({ dateStr, from, to, latestPickDate, rows, cells, weights
   if (!rows.length) {
     md += `**⚠ NO PICKS IN WINDOW — pipeline may be down.**\n`;
   } else {
-    md += `Bands: totals Over% 38–62 · ML/spread Home% 32–68 · spread Fav% 25–75 (ML Fav% is note-only). WATCH = within 3 pts of a band. Cells with < ${MIN_SAMPLE} picks are insufficient sample.\n\n`;
+    md += `Bands: totals Over% 38–62 · ML/spread Home% 32–68 · spread Fav% 25–75 · ML Fav% 20–85. WATCH = within 3 pts of a band. Home% only counts when it is more than ${HOME_EXPLAINED_PTS} pts away from how often the home team was the market favorite in the same picks. Staked ML Fav% is skipped where underdogs are tracking-only by rule. Cells with < ${MIN_SAMPLE} picks are insufficient sample.\n\n`;
     md += `| League | Market | Sample (all/staked) | Over% / Home% (all/staked) | Fav% (all/staked) | Verdict |\n|---|---|---|---|---|---|\n`;
     for (const c of cells) {
       const f = fmtCell(c, c.market);
@@ -257,14 +297,14 @@ function buildMarkdown({ dateStr, from, to, latestPickDate, rows, cells, weights
   if (blindFav && blindFav.length) {
     const R = (x) => (x === null || x === undefined ? '—' : `${x > 0 ? '+' : ''}${x}%`);
     md += `\n## Moneyline: model picks vs blindly betting every favorite\n\n`;
-    md += `Since ${blindFrom}, graded picks, flat 1 unit each. ROI per bet. "Model beats blind?" needs ${MIN_SAMPLE * 4}+ picks to mean anything — a few hundred bets is still noisy.\n\n`;
-    md += `| League | Model picks ROI (n) | Blind favorites ROI (n) | Model's favorites | Model's underdogs | Model beats blind? |\n|---|---|---|---|---|---|\n`;
+    md += `Since ${blindFrom}, graded picks, flat 1 unit each. ROI per bet. "Staked beats blind?" compares the picks actually staked (approved) with betting every favorite over the same dates, and needs ${BLIND_MIN_N}+ staked picks to mean anything — a few hundred bets is still noisy. All picks (tracking included) are shown for reference only.\n\n`;
+    md += `| League | Staked ROI (n) | All picks ROI (n) | Blind favorites ROI (n) | Model's favorites | Model's underdogs | Staked beats blind? |\n|---|---|---|---|---|---|---|\n`;
     for (const b of blindFav) {
       if (!b.n) continue;
-      const beats = b.model === null || b.blind === null ? '—'
-        : b.n < MIN_SAMPLE * 4 ? 'too few picks'
-        : b.model > b.blind ? 'yes' : 'NO';
-      md += `| ${b.league} | ${R(b.model)} (${b.n}) | ${R(b.blind)} (${b.blindN}) | ${R(b.favs)} (${b.favN}) | ${R(b.dogs)} (${b.dogN}) | ${beats}${b.issues.length ? ' ⚠' : ''} |\n`;
+      const beats = b.staked === null || b.blind === null ? '—'
+        : b.stakedN < BLIND_MIN_N ? 'too few staked picks'
+        : b.staked > b.blind ? 'yes' : 'NO';
+      md += `| ${b.league} | ${R(b.staked)} (${b.stakedN}) | ${R(b.model)} (${b.n}) | ${R(b.blind)} (${b.blindN}) | ${R(b.favs)} (${b.favN}) | ${R(b.dogs)} (${b.dogN})${b.dogsTrackingOnly ? ' tracking-only' : ''} | ${beats}${b.issues.length ? ' ⚠' : ''} |\n`;
     }
   }
   md += `\n## Live weights (config/model-params.*.json)\n\nExpected: total market anchor ≈ 0.95, sp_prob ≤ 0.1.\n\n`;
@@ -278,7 +318,7 @@ function buildMarkdown({ dateStr, from, to, latestPickDate, rows, cells, weights
   else if (!problems.length) md += `No problems (small-sample cells are shown above but don't count).\n`;
   else {
     md += `**${problems.length} PROBLEM(S) — emailed:**\n\n${problems.map(p => `- ${p}`).join('\n')}\n\n`;
-    md += `Likely causes: heavy Over → totals anchor pushed below 0.90; heavy Home → sp_prob fix undone; heavy spread favorites (esp. NBA) → projected margins too large vs the market line (projectMargin in src/game-model.js has no pull toward the line; early-season stats).\n`;
+    md += `Likely causes: heavy Over → totals anchor pushed below 0.90; heavy Home beyond how often home teams were favorites → sp_prob fix undone; heavy spread favorites (esp. NBA) → projected margins too large vs the market line (projectMargin in src/game-model.js has no pull toward the line; early-season stats).\n`;
   }
   return md;
 }
@@ -345,4 +385,4 @@ if (require.main === module) {
   main().catch(e => { console.error('[drift] FATAL:', e.message); process.exit(1); });
 }
 
-module.exports = { listProblems, blindFavCheck, payout, analyze, cellStats, verdict, weightsCheck, favCoverRate, buildMarkdown, splitGame, normMarket, BANDS, MIN_SAMPLE };
+module.exports = { mlDogRuleLeagues, HOME_EXPLAINED_PTS, listProblems, blindFavCheck, payout, analyze, cellStats, verdict, weightsCheck, favCoverRate, buildMarkdown, splitGame, normMarket, BANDS, MIN_SAMPLE };

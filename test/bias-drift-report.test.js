@@ -31,16 +31,17 @@ test('moneyline: mostly favorites is fine, nearly all favorites drifts (2026-11-
 });
 
 test('blind-favorites check: alarms only on a real sample', () => {
-  const ml = (odds, result, opp) => ({ league: 'NHL', market: 'moneyline', odds, result, close_opp_odds: opp });
+  const ml = (odds, result, opp) => ({ league: 'NHL', market: 'moneyline', odds, result, close_opp_odds: opp, approval_status: 'approved' });
+  const noRule = { dogRuleLeagues: new Set() };
   // 60 favorite picks at -150 winning 50% (bad) and 40 underdogs at +150 winning 20%.
   const rows = [
     ...Array.from({ length: 60 }, (_, i) => ml(-150, i % 2 ? 'W' : 'L', 130)),
     ...Array.from({ length: 40 }, (_, i) => ml(150, i % 5 ? 'L' : 'W', -170)),
   ];
-  const b = d.blindFavCheck(rows).find(x => x.league === 'NHL');
+  const b = d.blindFavCheck(rows, noRule).find(x => x.league === 'NHL');
   assert.strictEqual(b.n, 100);
   assert.strictEqual(b.issues.length, 2);
-  const few = d.blindFavCheck(rows.slice(0, 30)).find(x => x.league === 'NHL');
+  const few = d.blindFavCheck(rows.slice(0, 30), noRule).find(x => x.league === 'NHL');
   assert.strictEqual(few.issues.length, 0);
   const probs = d.listProblems({ rows, cells: [], weights: { lines: [] }, blindFav: [b] });
   assert.strictEqual(probs.length, 2);
@@ -90,4 +91,55 @@ test('empty window -> report says pipeline may be down', () => {
   const md = d.buildMarkdown({ dateStr: '2026-11-22', from: '2026-11-15', to: '2026-11-21', latestPickDate: '2026-11-10',
     rows: [], cells: [], weights: { lines: [], drift: false }, cover: null });
   assert.match(md, /NO PICKS IN WINDOW/);
+});
+
+// 2026-12-24: stop flagging what Nick's own rules cause.
+test('blind-favorites alarm counts staked picks only; tracking picks never alarm', () => {
+  const ml = (odds, result, status) => ({ league: 'NHL', market: 'moneyline', odds, result, close_opp_odds: 130, approval_status: status });
+  const tracking = Array.from({ length: 100 }, (_, i) => ml(-150, i % 2 ? 'W' : 'L', 'tracking_only'));
+  const b = d.blindFavCheck(tracking, { dogRuleLeagues: new Set() }).find(x => x.league === 'NHL');
+  assert.strictEqual(b.stakedN, 0);
+  assert.strictEqual(b.issues.length, 0);
+});
+
+test('underdog ROI does not alarm where underdogs are tracking-only by rule', () => {
+  const dog = (i) => ({ league: 'NHL', market: 'moneyline', odds: 150, result: i % 5 ? 'L' : 'W', close_opp_odds: -170, approval_status: 'tracking_only' });
+  const rows = Array.from({ length: 50 }, (_, i) => dog(i));
+  assert.strictEqual(d.blindFavCheck(rows, { dogRuleLeagues: new Set(['NHL']) }).find(x => x.league === 'NHL').issues.length, 0);
+  assert.strictEqual(d.blindFavCheck(rows, { dogRuleLeagues: new Set() }).find(x => x.league === 'NHL').issues.length, 1);
+});
+
+test('home lean explained by a slate of home favorites is not drift', () => {
+  // 20 picks, 75% home; the home team was the market favorite in 75% of them
+  // (12 home favs + 3 away dogs picked), 70% favorites overall.
+  const odds = [...Array(12).fill(-150), ...Array(3).fill(130), ...Array(2).fill(-150), ...Array(3).fill(130)];
+  const slate = odds.map((o, i) => row({ market: 'moneyline', pick: i < 15 ? 'Home Team' : 'Away Team', odds: o }));
+  const c = d.cellStats(slate, 'moneyline');
+  assert.strictEqual(c.homePct, 75);
+  assert.strictEqual(c.homeFavPct, 75);
+  assert.strictEqual(c.homeExplained, true);
+  assert.notStrictEqual(c.verdict, 'DRIFT');
+  // Same 75% home, but the home team was the underdog in all 15 -> a real home lean.
+  const lean = Array.from({ length: 20 }, (_, i) => row({ market: 'moneyline', pick: i < 15 ? 'Home Team' : 'Away Team', odds: i < 15 ? 130 : -150 }));
+  const l = d.cellStats(lean, 'moneyline');
+  assert.strictEqual(l.homeFavPct, 0);
+  assert.strictEqual(l.verdict, 'DRIFT');
+  const probs = d.listProblems({ rows: lean, cells: [{ league: 'NBA', market: 'moneyline', all: l, staked: l }], weights: { lines: [] }, blindFav: [] });
+  assert.match(probs[0], /home team 75% \(home team was the favorite in 0%\)/);
+});
+
+test('staked moneyline 100% favorites is skipped where underdogs are tracking-only', () => {
+  const rows = Array.from({ length: 20 }, (_, i) => ({ league: 'NHL', market: 'moneyline', game: g, approval_status: 'approved',
+    pick: i % 2 ? 'Home Team' : 'Away Team', odds: -150 }));
+  const ruled = d.analyze(rows, { dogRuleLeagues: new Set(['NHL']) }).find(c => c.league === 'NHL');
+  assert.strictEqual(ruled.staked.favByRule, true);
+  assert.notStrictEqual(ruled.staked.verdict, 'DRIFT');
+  const probs = d.listProblems({ rows, cells: [{ ...ruled, all: { ...ruled.all, n: 0 } }], weights: { lines: [] }, blindFav: [] });
+  assert.strictEqual(probs.length, 0);
+  const plain = d.analyze(rows, { dogRuleLeagues: new Set() }).find(c => c.league === 'NHL');
+  assert.strictEqual(plain.staked.verdict, 'DRIFT');
+});
+
+test('shipped approval thresholds: NHL underdogs are tracking-only', () => {
+  assert.ok(d.mlDogRuleLeagues().has('NHL'));
 });
