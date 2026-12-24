@@ -99,8 +99,13 @@ async function loadPicksById(ids) {
 async function getRules(weekStart) {
   if (fixture && fixture.rules) return fixture.rules;
   if (!fixture) {
-    const rows = await q(sb().from('x_bot_rules').select('rules').eq('week_start', weekStart).limit(1));
-    if (rows.length) return rows[0].rules;
+    try {
+      const rows = await q(sb().from('x_bot_rules').select('rules').eq('week_start', weekStart).limit(1));
+      if (rows.length) return rows[0].rules;
+    } catch (e) {
+      if (LIVE) throw e; // live needs the tables; a dry run can build the rules fresh
+      console.log(`[x-bot] (dry run) saved rules not readable: ${e.message}; building fresh`);
+    }
   }
   return buildRules(weekStart, { save: LIVE });
 }
