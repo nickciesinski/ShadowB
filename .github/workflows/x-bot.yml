@@ -1,0 +1,61 @@
+name: X Bot — post picks and results to Twitter
+
+# Posts the evening picks card (~10 PM PT, after Nick's betting window), the
+# morning recap as a reply under it (~8 AM PT), rebuilds the weekly pick rules
+# on Mondays, and emails Nick snarky reply drafts to post himself.
+# See scripts/x-bot.js.
+#
+# NOTHING POSTS until BOTH are true:
+#   1. the four X keys below are set as repo secrets, and
+#   2. the repo variable X_BOT_LIVE is set to 1.
+# Without X_BOT_LIVE=1 every run is a dry run that prints what it would post.
+#
+# No `schedule:` on purpose (GitHub's cron lags hours on this repo). Vercel Cron
+# starts it through /api/cron/slate, which runs it with mode=auto.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'auto | card | recap | rules | replies | learn-voice'
+        required: false
+        default: 'auto'
+      date:
+        description: 'Optional YYYY-MM-DD slate date'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Force a dry run even if X_BOT_LIVE=1'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: x-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'npm' }
+      - run: npm ci
+      - name: Run X bot
+        run: |
+          ARGS="--mode=${{ github.event.inputs.mode || 'auto' }}"
+          if [ -n "${{ github.event.inputs.date }}" ]; then ARGS="$ARGS --date=${{ github.event.inputs.date }}"; fi
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          node scripts/x-bot.js $ARGS
+        env:
+          X_BOT_LIVE: ${{ vars.X_BOT_LIVE }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
