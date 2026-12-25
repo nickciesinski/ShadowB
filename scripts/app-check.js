@@ -19,7 +19,12 @@
 // It exists because the evening check only notes games still waiting for a
 // line — this is the check that they really did get picked in the morning.
 //
-// Run: APP_URL=https://... node scripts/app-check.js [--morning]
+// Evening mode is no longer its own email (2026-12-25, Nick: "consolidate the
+// emails"). evening-digest.yml runs it with --out=<file>, which saves the result
+// instead of emailing, and the picks email shows it at the top. Morning mode
+// still emails on its own, and only when something is wrong.
+//
+// Run: APP_URL=https://... node scripts/app-check.js [--morning] [--out=file.json]
 // Needs `playwright` (the workflow installs it; not a repo dependency).
 
 const nodemailer = require('nodemailer');
@@ -32,6 +37,7 @@ const LIMITS = {
 };
 const US = ['NBA', 'NHL', 'NFL', 'MLB'];
 const MORNING = process.argv.includes('--morning');
+const OUT = (process.argv.find(a => a.startsWith('--out=')) || '').slice(6);
 const DAY = MORNING ? 'today' : 'tomorrow';
 const FEED_MAX_AGE_H = 2; // morning: odds snapshot older than this = top-up didn't run
 const ESPN = { NBA: 'basketball/nba', NHL: 'hockey/nhl', NFL: 'football/nfl', MLB: 'baseball/mlb' };
@@ -238,6 +244,12 @@ async function main() {
   if (!MORNING) await checkBrowser(picks || [], tomorrow, problems, info);
 
   console.log(info.join('\n'));
+  if (OUT) {
+    // Picks email shows this — no separate email, and don't fail the job.
+    require('fs').writeFileSync(OUT, JSON.stringify({ problems, info, ranAt: new Date().toISOString() }, null, 2));
+    console.log(`[app-check] ${problems.length} problem(s) saved to ${OUT} for the picks email.`);
+    return;
+  }
   if (!problems.length) { console.log('[app-check] all good — no email.'); return; }
   console.log(`[app-check] ${problems.length} problem(s):\n- ${problems.join('\n- ')}`);
   await email(problems, info);

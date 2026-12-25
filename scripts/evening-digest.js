@@ -120,7 +120,22 @@ function leagueRank(l) {
   return i === -1 ? LEAGUE_ORDER.length : i;
 }
 
-function buildHtml(dateStr, rows) {
+// The nightly app check's result, shown at the top of the picks email so Nick
+// gets one email a night instead of two. appCheck is what
+// `app-check.js --out=` saved, or null if it didn't run.
+function appCheckHtml(appCheck) {
+  const box = (bg, border, inner) =>
+    `<div style="background:${bg};border-left:4px solid ${border};padding:10px 12px;border-radius:4px;margin-bottom:16px;font-size:14px;">${inner}</div>`;
+  if (!appCheck) return box('#fff8e1', '#f0ad4e', '<strong>App check didn\'t run tonight.</strong> The picks below are fine; the app itself wasn\'t tested.');
+  const info = (appCheck.info || []).map(esc).join(' &middot; ');
+  const problems = appCheck.problems || [];
+  if (!problems.length) return box('#f0fdf4', '#27ae60', `&#9989; <strong>App check: all good.</strong><br><span style="color:#888;font-size:12px;">${info}</span>`);
+  return box('#fdecea', '#e74c3c', `&#9888;&#65039; <strong>App check found ${problems.length} problem${problems.length !== 1 ? 's' : ''}:</strong>`
+    + `<ul style="margin:6px 0;padding-left:20px;">${problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`
+    + `<span style="color:#888;font-size:12px;">${info}<br>Paste this email into a Claude session to get it fixed.</span>`);
+}
+
+function buildHtml(dateStr, rows, appCheck) {
   const dateFmt = new Date(dateStr + 'T12:00:00Z').toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
   });
@@ -203,6 +218,7 @@ function buildHtml(dateStr, rows) {
   </style></head><body>
     <h1 style="margin-bottom:2px;">&#127769; Shadow Bets — Tomorrow's Picks</h1>
     <p style="color:#666;margin-top:0;">${dateFmt}</p>
+    ${appCheck === undefined ? '' : appCheckHtml(appCheck)}
     <div style="background:#f8f9fa;padding:12px;border-radius:6px;margin-bottom:20px;font-size:14px;">
       <strong>${rows.length}</strong> pick${rows.length !== 1 ? 's' : ''} across
       <strong>${leagues.length}</strong> league${leagues.length !== 1 ? 's' : ''}
@@ -220,6 +236,13 @@ function buildHtml(dateStr, rows) {
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
   const dateArg = (process.argv.find((a) => a.startsWith('--date=')) || '').split('=')[1];
+  // --app-check=<file>: the app check's saved result (see evening-digest.yml).
+  const appCheckArg = process.argv.find((a) => a.startsWith('--app-check='));
+  let appCheck;
+  if (appCheckArg) {
+    try { appCheck = JSON.parse(require('fs').readFileSync(appCheckArg.slice(12), 'utf8')); }
+    catch (_) { appCheck = null; }
+  }
 
   if (!db.isEnabled()) {
     throw new Error('Supabase not configured (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing).');
@@ -240,15 +263,17 @@ async function main() {
   const leagues = [...new Set(rows.map((r) => r.league))];
   console.log(`[digest] ${rows.length} picks for ${dateStr} across ${leagues.length} league(s): ${leagues.join(', ') || '(none)'}`);
 
-  const html = buildHtml(dateStr, rows);
+  const html = buildHtml(dateStr, rows, appCheck);
 
   const dateFmt = new Date(dateStr + 'T12:00:00Z').toLocaleDateString('en-US', {
     weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
   });
   const approvedCount = rows.filter((r) => (r.approval_status || '') === 'approved').length;
-  const subject = rows.length
+  let subject = rows.length
     ? `🌙 Tomorrow's Picks (${dateFmt}) — ${rows.length} picks${approvedCount ? `, ${approvedCount} plays` : ''}`
     : `🌙 Tomorrow's Picks (${dateFmt}) — none in the ledger yet`;
+  const nProblems = appCheck && appCheck.problems ? appCheck.problems.length : 0;
+  if (nProblems) subject += ` · ⚠️ ${nProblems} app problem${nProblems !== 1 ? 's' : ''}`;
 
   if (dryRun) {
     console.log(`[digest] DRY RUN — would send: "${subject}"`);
@@ -279,4 +304,4 @@ if (require.main === module) {
   main().catch((e) => { console.error('[digest] FAILED:', e.message); process.exit(1); });
 }
 
-module.exports = { novigMaxCents, slateDate, buildHtml, fmtOdds, fmtUnits, fmtBook };
+module.exports = { novigMaxCents, slateDate, buildHtml, appCheckHtml, fmtOdds, fmtUnits, fmtBook };

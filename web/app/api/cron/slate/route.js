@@ -64,17 +64,36 @@ export async function GET(request) {
     }
   }
 
+  // 2026-12-25 — never start the same workflow twice in a row. Vercel sometimes
+  // fires a cron well after its listed time (the 03:30 UTC app-check copy landed
+  // at 04:16 = 8:16 PM PT every night), so BOTH copies of a ptHour pair passed
+  // the gate above and Nick got the alert email twice. If this workflow already
+  // started in the last 90 min, skip. The closest legit repeats are 2 h apart.
+  const gh = {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${token}`,
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  try {
+    const since = new Date(Date.now() - 90 * 60e3).toISOString().replace(/\.\d+Z$/, 'Z');
+    const r = await fetch(
+      `https://api.github.com/repos/${repo}/actions/workflows/${workflow}/runs?created=%3E%3D${since}&per_page=1`,
+      { headers: gh, cache: 'no-store' }
+    );
+    if (r.ok) {
+      const j = await r.json();
+      if (j.total_count > 0) {
+        return NextResponse.json({ ok: true, workflow, skipped: 'already started in the last 90 min' });
+      }
+    } // can't check -> start it anyway; a missed run is worse than a double one
+  } catch (_) { /* same: fall through and start it */ }
+
   try {
     const res = await fetch(
       `https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`,
       {
         method: 'POST',
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${token}`,
-          'X-GitHub-Api-Version': '2022-11-28',
-          'Content-Type': 'application/json',
-        },
+        headers: { ...gh, 'Content-Type': 'application/json' },
         body: JSON.stringify({ ref: 'main' }),
       }
     );

@@ -25,18 +25,32 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'npm' }
       - run: npm ci
+      # 2026-12-25 — the nightly app check now runs here and its result goes at
+      # the top of the picks email (one email a night, not two). It saves to a
+      # file instead of emailing. continue-on-error + timeout: a broken check
+      # must never cost Nick the picks email — the email then says it didn't run.
+      - name: App check (result goes in the picks email)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+          node scripts/app-check.js --out=app-check.json
+        env:
+          APP_URL: https://shadow-b-5x.vercel.app
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - name: Send tomorrow's picks digest
         run: |
           if [ -n "${{ github.event.inputs.date }}" ]; then
-            node scripts/evening-digest.js --date=${{ github.event.inputs.date }}
+            node scripts/evening-digest.js --app-check=app-check.json --date=${{ github.event.inputs.date }}
           else
-            node scripts/evening-digest.js
+            node scripts/evening-digest.js --app-check=app-check.json
           fi
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

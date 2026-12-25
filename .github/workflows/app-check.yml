@@ -5,10 +5,10 @@ name: Nightly App Check
 # game tomorrow has ML + spread + total. Emails Nick ONLY if something is wrong.
 # See scripts/app-check.js.
 
-# Dispatched by Vercel Cron at 8 PM PT all year (web/vercel.json -> /api/cron/slate,
-# ?ptHour=20), after the 7 PM PT slate build lands and before the 9 PM
-# window, so an alert arrives in time to act on. No `schedule:` on purpose —
-# GitHub's cron runs up to 13 h late (see evening-digest.yml).
+# 2026-12-25 — NOT scheduled any more. The nightly check now runs inside
+# evening-digest.yml and its result is the top box of the 9 PM picks email (Nick
+# was getting the alert twice plus the picks email). This workflow is kept for
+# running the check by hand; it still emails on its own when run this way.
 on:
   workflow_dispatch:
 

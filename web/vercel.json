@@ -10,14 +10,6 @@
       "schedule": "0 3 * * *"
     },
     {
-      "path": "/api/cron/slate?workflow=app-check.yml&ptHour=20",
-      "schedule": "30 3 * * *"
-    },
-    {
-      "path": "/api/cron/slate?workflow=app-check.yml&ptHour=20",
-      "schedule": "30 4 * * *"
-    },
-    {
       "path": "/api/cron/slate?workflow=evening-digest.yml&ptHour=21",
       "schedule": "0 4 * * *"
     },

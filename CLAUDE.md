@@ -63,10 +63,11 @@ Nick stopped using the app because it was slow to open and filters hid picks
   of Y · SHOW ALL"). Scores opens on PICKS, not MINE. Folded no-edge markets
   name what's folded.
 - **No background downloads for tabs Nick can't see** (e.g. hidden Props tab).
-- **Nightly app check** (`scripts/app-check.js`, `.github/workflows/app-check.yml`,
-  started by Vercel Cron at 8 PM PT) opens the live app before the 9 PM PT
-  window and emails Nick only if it's slow, filtered, or a game is missing
-  ML/spread/total. If you change the app's tabs, filters or selectors, update
+- **Nightly app check** (`scripts/app-check.js`) runs inside
+  `.github/workflows/evening-digest.yml` at 9 PM PT and its result is the top
+  box of the picks email — ONE email a night (Nick asked, 2026-12-25; don't
+  give it its own evening email again). It flags the app being slow, filtered,
+  or a game missing ML/spread/total. If you change the app's tabs, filters or selectors, update
   that script so it doesn't false-alarm — and run it (`node
   scripts/app-check.js`) after app changes.
 
