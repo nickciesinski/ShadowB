@@ -48,6 +48,11 @@ const BANDS = {
 const BLIND_MIN_N = 60;      // picks before "model loses to blind favorites" counts
 const DOG_MIN_N = 40;        // underdog picks before their ROI counts
 const DOG_ROI_ALARM = -10;   // underdog picks losing 10%+ per bet
+// 2026-12-25 (Nick): only alarm on losses too big to be luck. A loss must be
+// at least this many standard errors below zero (underdogs) or below blind
+// favorites (staked picks). NHL dogs at -15.6% over 111 bets was 1.5 SE —
+// normal bad luck for +126 prices — and broke even against the close.
+const LUCK_SE = 2;
 const WATCH_MARGIN = 3;
 // Home% within this many points of "how often the home team was the market
 // favorite" in the same picks is explained by the slate, not a home bias.
@@ -176,16 +181,27 @@ function blindFavCheck(rows, opts = {}) {
       }
     }
     const roi = (a) => (a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 1000) / 10 : null);
+    // standard error of the ROI, in % per bet
+    const se = (a) => {
+      if (a.length < 2) return null;
+      const m = a.reduce((x, y) => x + y, 0) / a.length;
+      const v = a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1);
+      return Math.round(Math.sqrt(v / a.length) * 1000) / 10;
+    };
     const b = { league: lg, n: model.length, model: roi(model), staked: roi(staked), stakedN: staked.length,
       blind: roi(blind), blindN: blind.length,
       favs: roi(favs), favN: favs.length, dogs: roi(dogs), dogN: dogs.length,
-      dogsTrackingOnly: dogRule.has(lg), issues: [] };
+      dogsTrackingOnly: dogRule.has(lg), issues: [],
+      stakedSe: se(staked), blindSe: se(blind), dogSe: se(dogs) };
+    const gapSe = b.stakedSe !== null && b.blindSe !== null ? Math.sqrt(b.stakedSe ** 2 + b.blindSe ** 2) : null;
     // Real money only: tracking picks were never bet, so they can't cost anything.
-    if (b.stakedN >= BLIND_MIN_N && b.staked !== null && b.blind !== null && b.staked <= b.blind) {
+    if (b.stakedN >= BLIND_MIN_N && b.staked !== null && b.blind !== null && b.staked <= b.blind
+      && gapSe !== null && b.blind - b.staked >= LUCK_SE * gapSe) {
       b.issues.push(`${lg} staked moneyline picks (${b.staked}% per bet, ${b.stakedN} bets) did no better than blindly betting every favorite (${b.blind}%).`);
     }
-    if (!b.dogsTrackingOnly && b.dogN >= DOG_MIN_N && b.dogs !== null && b.dogs <= DOG_ROI_ALARM) {
-      b.issues.push(`${lg} underdog moneyline picks are losing ${Math.abs(b.dogs)}% per bet (${b.dogN} bets).`);
+    if (!b.dogsTrackingOnly && b.dogN >= DOG_MIN_N && b.dogs !== null && b.dogs <= DOG_ROI_ALARM
+      && b.dogSe !== null && -b.dogs >= LUCK_SE * b.dogSe) {
+      b.issues.push(`${lg} underdog moneyline picks are losing ${Math.abs(b.dogs)}% per bet (${b.dogN} bets) — more than luck explains (±${b.dogSe}%).`);
     }
     out.push(b);
   }
@@ -297,7 +313,7 @@ function buildMarkdown({ dateStr, from, to, latestPickDate, rows, cells, weights
   if (blindFav && blindFav.length) {
     const R = (x) => (x === null || x === undefined ? '—' : `${x > 0 ? '+' : ''}${x}%`);
     md += `\n## Moneyline: model picks vs blindly betting every favorite\n\n`;
-    md += `Since ${blindFrom}, graded picks, flat 1 unit each. ROI per bet. "Staked beats blind?" compares the picks actually staked (approved) with betting every favorite over the same dates, and needs ${BLIND_MIN_N}+ staked picks to mean anything — a few hundred bets is still noisy. All picks (tracking included) are shown for reference only.\n\n`;
+    md += `Since ${blindFrom}, graded picks, flat 1 unit each. ROI per bet. "Staked beats blind?" compares the picks actually staked (approved) with betting every favorite over the same dates, and needs ${BLIND_MIN_N}+ staked picks to mean anything — a few hundred bets is still noisy. A loss only raises a problem when it is more than ${LUCK_SE}× the normal luck swing (standard error). All picks (tracking included) are shown for reference only.\n\n`;
     md += `| League | Staked ROI (n) | All picks ROI (n) | Blind favorites ROI (n) | Model's favorites | Model's underdogs | Staked beats blind? |\n|---|---|---|---|---|---|---|\n`;
     for (const b of blindFav) {
       if (!b.n) continue;

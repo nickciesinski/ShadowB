@@ -143,3 +143,19 @@ test('staked moneyline 100% favorites is skipped where underdogs are tracking-on
 test('shipped approval thresholds: NHL underdogs are tracking-only', () => {
   assert.ok(d.mlDogRuleLeagues().has('NHL'));
 });
+
+// 2026-12-25 — a loss only alarms when it's more than luck explains (2 SE).
+test('underdog loss within normal luck does not alarm; a big one does', () => {
+  const ml = (odds, result) => ({ league: 'NHL', market: 'moneyline', odds, result, approval_status: 'tracking_only' });
+  const noRule = { dogRuleLeagues: new Set() };
+  // Like the 12-06 email: 111 dogs at +126 winning 38.7% -> about -12.6%, ~1.2 SE.
+  const luck = Array.from({ length: 111 }, (_, i) => ml(126, i < 43 ? 'W' : 'L'));
+  const b1 = d.blindFavCheck(luck, noRule).find(x => x.league === 'NHL');
+  assert.ok(b1.dogs <= -10, `dogs ${b1.dogs}`);
+  assert.strictEqual(b1.issues.length, 0);
+  // Same sample winning 25% -> about -43.5%, well past luck.
+  const bad = Array.from({ length: 111 }, (_, i) => ml(126, i < 28 ? 'W' : 'L'));
+  const b2 = d.blindFavCheck(bad, noRule).find(x => x.league === 'NHL');
+  assert.strictEqual(b2.issues.length, 1);
+  assert.match(b2.issues[0], /more than luck explains/);
+});
