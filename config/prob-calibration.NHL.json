@@ -1,0 +1,23 @@
+{
+  "_comment": "NHL probability calibration, MONEYLINE ONLY, fitted 2026-12-24 on 437 graded v2_clv NHL moneyline picks (2026-10-21 to 2026-12-22, v2.5 day left out). Maps the model's raw output onto a real probability scale. Spreads and totals have no map here, so they calibrate to null. REPORTING-ONLY: logged as calibrated_prob (and shown in the app); nothing reads it to pick, approve or size yet. See src/prob-calibration.js.",
+  "model": "logistic",
+  "form": "logit(p) = a + b*logit(model_prob) + c*logit(market_prob)",
+  "markets": {
+    "moneyline": {
+      "coefficients": { "a": -0.0612, "b": -0.1463, "c": 1.6266 },
+      "fit": {
+        "n": 437,
+        "dates": "2026-10-21 to 2026-12-22",
+        "se": { "a": 0.1654, "b": 0.1843, "c": 0.4308 },
+        "t": { "a": -0.37, "b": -0.79, "c": 3.78 }
+      }
+    }
+  },
+  "_read_this": {
+    "why": "The raw model is about 2.6x as extreme as the market (logit slope 2.57): it claimed +15.7pp edge on average where the real edge was -1.1pp, so it almost always saw value on the favorite. That is the NHL moneyline favorite lean flagged by the weekly lean check.",
+    "b_is_not_significant": "t = -0.79. On win/loss evidence the model's raw output adds nothing to the market price (same finding as MLB).",
+    "c_above_1": "c = 1.63 but SE 0.43, so it is not distinguishable from 1. Re-fit as data accrues; do not read it as favorites being underpriced.",
+    "walk_forward": { "fit_on": "picks before 2026-12-01 (n=284)", "test_on": "2026-12-01 to 2026-12-22 (n=153)", "logloss": { "raw_model": 0.7433, "market_only": 0.6505, "calibrated": 0.6544 }, "avg_edge_pp": { "raw_claimed": 15.7, "calibrated": -3.3, "real": 2.5 } },
+    "what_this_buys": "Removes a fictitious edge; it does not create a real one. Next step (separate change, after watching it against outcomes): let the NHL moneyline approval gate use the calibrated edge instead of the raw one."
+  }
+}

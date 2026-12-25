@@ -68,3 +68,31 @@ test('calibratedEdge is null-safe end to end', () => {
   assert.strictEqual(calibratedEdge('MLB', 0, 0.5, K), null);
   assert.ok(Number.isFinite(calibratedEdge('MLB', 0.6, 0.5, K)));
 });
+
+// 2026-12-24: NHL ships a moneyline-only map.
+test('NHL calibrates moneyline only; spreads and totals stay null', () => {
+  const k = loadCalibration('NHL', undefined, 'moneyline');
+  assert.ok(k && near(k.c, 1.6266), 'moneyline map loads');
+  assert.strictEqual(loadCalibration('NHL', undefined, 'h2h').c, k.c, 'h2h is moneyline');
+  assert.strictEqual(loadCalibration('NHL', undefined, 'spread'), null);
+  assert.strictEqual(loadCalibration('NHL', undefined, 'total'), null);
+  assert.strictEqual(loadCalibration('NHL'), null, 'no market named -> no map');
+  assert.ok(calibrate('NHL', 0.85, 0.68, undefined, 'moneyline') > 0);
+  assert.strictEqual(calibrate('NHL', 0.85, 0.68, undefined, 'spread'), null);
+});
+
+test('NHL moneyline: claimed edge collapses', () => {
+  // Calgary @ Dallas 2026-12-22: model 86%, market 68%.
+  const cal = calibratedEdge('NHL', 0.8587, 0.6792, undefined, 'moneyline');
+  assert.ok(Math.abs(cal) < 0.06, `calibrated edge should be small, got ${cal}`);
+});
+
+test('MLB league-wide map still applies to every market', () => {
+  for (const m of [undefined, 'moneyline', 'spread', 'total']) assert.ok(near(loadCalibration('MLB', undefined, m).c, 1.1079));
+});
+
+test('NHL moneyline has no constant home push from the sp_prob pair', () => {
+  const p = require('../config/model-params.NHL.json');
+  assert.strictEqual(p.moneyline.sp_prob_home, 0);
+  assert.strictEqual(p.moneyline.sp_prob_away, 0);
+});

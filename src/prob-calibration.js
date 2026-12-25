@@ -25,6 +25,10 @@
 // price - c comes out near 1 and b is indistinguishable from zero (t=0.16).
 // Recalibration removes a fictitious edge; it does not create a real one.
 //
+// 2026-12-24: a league file may hold per-market maps under "markets" (NHL:
+// moneyline only). Then a market with no map calibrates nothing (null) -
+// a moneyline fit must never be passed off as a spread or total probability.
+//
 // REPORTING-ONLY on arrival. Nothing reads calibrated_prob to size or select.
 // Wiring it into staking is a separate, deliberate change, and only after the
 // logged calibrated values have been watched against outcomes for a while.
@@ -35,16 +39,36 @@ const path = require('path');
 
 const cache = {};
 
-function loadCalibration(league, dir) {
-  const key = String(league || '').toUpperCase();
+/** 'h2h' / 'Moneyline' / 'spreads' / 'totals' -> moneyline / spread / total. */
+function normMarket(m) {
+  const s = String(m || '').trim().toLowerCase();
+  if (!s) return '';
+  if (s === 'h2h' || s.includes('money')) return 'moneyline';
+  if (s.includes('spread') || s.includes('puck') || s.includes('run line')) return 'spread';
+  if (s.includes('total')) return 'total';
+  return s;
+}
+
+function readCoefs(c) {
+  return c && ['a', 'b', 'c'].every(k => Number.isFinite(Number(c[k])))
+    ? { a: Number(c.a), b: Number(c.b), c: Number(c.c) } : null;
+}
+
+function loadCalibration(league, dir, market) {
+  const lg = String(league || '').toUpperCase();
+  const mk = normMarket(market);
+  const key = `${lg}|${mk}`;
   if (!dir && Object.prototype.hasOwnProperty.call(cache, key)) return cache[key];
-  const file = path.join(dir || path.join(__dirname, '..', 'config'), `prob-calibration.${key}.json`);
+  const file = path.join(dir || path.join(__dirname, '..', 'config'), `prob-calibration.${lg}.json`);
   let cfg = null;
   try {
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const c = parsed && parsed.coefficients;
-    if (c && ['a', 'b', 'c'].every(k => Number.isFinite(Number(c[k])))) {
-      cfg = { a: Number(c.a), b: Number(c.b), c: Number(c.c) };
+    if (parsed && parsed.markets && typeof parsed.markets === 'object') {
+      // Per-market file: only the markets it names are calibrated.
+      const m = mk ? parsed.markets[mk] : null;
+      cfg = m ? readCoefs(m.coefficients) : null;
+    } else {
+      cfg = readCoefs(parsed && parsed.coefficients);
     }
   } catch (err) { cfg = null; }
   if (!dir) cache[key] = cfg;
@@ -65,10 +89,11 @@ const sigmoid = (z) => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
  * @param {number} modelProb   raw model output for the chosen side
  * @param {number} marketProb  no-vig market probability for that side
  * @param {object} [cfg]       injected coefficients (tests)
+ * @param {string} [market]    moneyline / spread / total (needed for per-market files)
  * @returns {number|null} calibrated probability in (0,1)
  */
-function calibrate(league, modelProb, marketProb, cfg = undefined) {
-  const k = cfg === undefined ? loadCalibration(league) : cfg;
+function calibrate(league, modelProb, marketProb, cfg = undefined, market = undefined) {
+  const k = cfg === undefined ? loadCalibration(league, undefined, market) : cfg;
   if (!k) return null;
   const m = Number(modelProb), q = Number(marketProb);
   if (!Number.isFinite(m) || !Number.isFinite(q)) return null;
@@ -87,12 +112,12 @@ function calibrate(league, modelProb, marketProb, cfg = undefined) {
 }
 
 /** Calibrated edge over the price, in probability points. Null-safe. */
-function calibratedEdge(league, modelProb, marketProb, cfg = undefined) {
-  const p = calibrate(league, modelProb, marketProb, cfg);
+function calibratedEdge(league, modelProb, marketProb, cfg = undefined, market = undefined) {
+  const p = calibrate(league, modelProb, marketProb, cfg, market);
   if (p == null) return null;
   const q = Number(marketProb);
   if (!Number.isFinite(q)) return null;
   return p - q;
 }
 
-module.exports = { calibrate, calibratedEdge, loadCalibration, logit, sigmoid };
+module.exports = { calibrate, calibratedEdge, loadCalibration, normMarket, logit, sigmoid };

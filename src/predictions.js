@@ -60,7 +60,7 @@ const paramStore = require('./param-store');
 // of look-backs (src/excluded-versions.js); v2.5 sets tracked as shadow configs.
 // 2026-12-19 — v2.5.2: injury name matching fixed (same-team only); injury_fresh_diff candidate at weight 0.
 // 2026-12-20 — v2.5.3: stake sizing only — NBA/NHL keep 15% of the claimed edge (config/prob-shrink.json), was 50%.
-const MODEL_VERSION = 'v2.5.3-2026-12-20';
+const MODEL_VERSION = 'v2.5.4-2026-12-25';
 const WEIGHTS_HASH_CACHE = {};
 
 function weightsHashFor(league) {
@@ -1424,7 +1424,7 @@ async function logPicksToPerformanceLog(picks, sport, oddsRows, weights) {
           // before anything depends on it. null where no fitted map exists for
           // the league, or the inputs were out of range - never a silent
           // fallback to the raw number, which is the fiction being removed.
-          calibrated_prob: calibrate(r[1], meta.predicted_prob, meta.market_prob),
+          calibrated_prob: calibrate(r[1], meta.predicted_prob, meta.market_prob, undefined, market),
           // --- v2 CLV lifecycle identity + lock metadata ---
           pick_id: (() => {
             const pid = makePickId(gKey, market);
