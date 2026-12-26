@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const select = require('../src/xbot/select');
 const fmt = require('../src/xbot/format');
 const voice = require('../src/xbot/voice');
-const { authHeader } = require('../src/xbot/x-client');
+const xc = require('../src/xbot/x-client');
 
 const base = { pick_purpose: 'bet', approval_status: 'approved', locked_at: '2026-12-24T03:11:00Z', tradeable: true };
 
@@ -64,7 +64,19 @@ test('reply drafts skip money trouble and "are you a bot" without calling Claude
   assert.strictEqual(b.skip, true);
 });
 
-test('OAuth header is well formed', () => {
-  const h = authHeader('POST', 'https://api.x.com/2/tweets', {}, { key: 'k', secret: 's', token: 't', tokenSecret: 'ts' });
-  assert.match(h, /^OAuth oauth_consumer_key="k", oauth_nonce="[0-9a-f]+", oauth_signature="[^"]+", oauth_signature_method="HMAC-SHA1"/);
+test('X token: reuses a fresh access token, refreshes a stale one and saves the new refresh token first', async () => {
+  process.env.X_CLIENT_ID = 'cid'; process.env.X_CLIENT_SECRET = 'csec';
+  const now = Date.parse('2026-12-26T12:00:00Z');
+  let state = { x_access_token: 'A1', x_access_expires: '2026-12-26T13:00:00Z', x_refresh_token: 'R1' };
+  const saves = [];
+  xc.configure({ load: async () => ({ ...state }), save: async (o) => { saves.push(o); state = { ...state, ...o }; } });
+  assert.strictEqual(await xc.accessToken({ now, fetchImpl: () => { throw new Error('should not refresh'); } }), 'A1');
+  state.x_access_expires = '2026-12-26T12:02:00Z'; // under 5 minutes left
+  let sent;
+  const fakeFetch = async (url, opts) => { sent = { url, opts }; return { ok: true, status: 200, json: async () => ({ access_token: 'A2', refresh_token: 'R2', expires_in: 7200 }) }; };
+  assert.strictEqual(await xc.accessToken({ now, fetchImpl: fakeFetch }), 'A2');
+  assert.strictEqual(state.x_refresh_token, 'R2');
+  assert.match(sent.opts.body, /grant_type=refresh_token/);
+  assert.strictEqual(sent.opts.headers.Authorization, `Basic ${Buffer.from('cid:csec').toString('base64')}`);
+  assert.strictEqual(saves.length, 1);
 });

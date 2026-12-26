@@ -17,7 +17,7 @@
  *   node scripts/x-bot.js --mode=card --dry-run [--date=YYYY-MM-DD] [--fixture=file.json]
  *
  * Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY (voice),
- *      X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET,
+ *      X_CLIENT_ID, X_CLIENT_SECRET (Nick connects once at /api/x/connect),
  *      GMAIL_USER, GMAIL_APP_PASSWORD, EMAIL_RECIPIENTS (reply drafts), X_BOT_LIVE.
  */
 try { require('dotenv').config(); } catch (_) { /* CI provides env */ }
@@ -63,6 +63,18 @@ function sb() {
   if (!_sb) throw new Error('Supabase not configured (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).');
   return _sb;
 }
+// Token store for X logins (refresh tokens rotate on every use).
+x.configure({
+  async load(keys) {
+    const rows = await q(sb().from('x_bot_state').select('key, value').in('key', keys));
+    return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  },
+  async save(obj) {
+    const at = new Date().toISOString();
+    await q(sb().from('x_bot_state').upsert(Object.entries(obj).map(([key, value]) => ({ key, value, updated_at: at })), { onConflict: 'key' }).select('key'));
+  },
+});
+
 async function q(promise) {
   const { data, error } = await promise;
   if (error) throw new Error(error.message);
