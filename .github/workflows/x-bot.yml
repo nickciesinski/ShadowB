@@ -1,8 +1,9 @@
 name: X Bot — post picks and results to Twitter
 
-# Posts the evening picks card (~10 PM PT, after Nick's betting window), the
-# morning recap as a reply under it (~8 AM PT), rebuilds the weekly pick rules
-# on Mondays, and emails Nick snarky reply drafts to post himself.
+# Posts the evening picks card (9-10 PM PT, once the day's picks are in) and
+# keeps the "posted picks" Google Sheet current (evening + 8 AM PT). Rebuilds
+# the weekly pick rules on Monday mornings. Recap replies and reply drafts are
+# off for now (Nick, 2026-12-27) but still runnable by mode.
 # See scripts/x-bot.js.
 #
 # NOTHING POSTS until ALL are true:
@@ -12,7 +13,7 @@ name: X Bot — post picks and results to Twitter
 #      To pause posting, set the repo variable X_BOT_LIVE=0.
 #
 # No `schedule:` on purpose (GitHub's cron lags hours on this repo). Vercel Cron
-# starts it through /api/cron/slate at 10 PM and 8 AM PT (web/vercel.json),
+# starts it through /api/cron/slate at 9 PM and 8 AM PT (web/vercel.json),
 # which runs it with mode=auto.
 on:
   workflow_dispatch:
@@ -59,3 +60,6 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          # "Shadow Bets on X — posted picks" sheet in Nick's Drive (2026-12-27)
+          X_SHEET_ID: 1ceJzwZ1OUoG9XTAioBvW2IcSg7hLwdgF8L_l7u60zNM

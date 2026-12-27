@@ -296,16 +296,62 @@ async function modeLearnVoice() {
   await q(sb().from('x_bot_voice').upsert(mine.map((t) => ({ tweet_id: t.id, body: t.text })), { onConflict: 'tweet_id' }).select('tweet_id'));
 }
 
+// ── Google Sheet of the account's posted picks (Nick, 2026-12-27) ──────────
+// Rewrites the whole tab each run from x_posts + performance_log, so it is
+// always exactly the public record: every pick the account posted, graded.
+async function modeSheet() {
+  const id = process.env.X_SHEET_ID;
+  if (!id) { console.log('[x-bot] X_SHEET_ID not set; skipping sheet'); return; }
+  const cards = (await cardsSince()).filter((c) => c.pick_ids && c.pick_ids.length);
+  const picks = await loadPicksById(cards.flatMap((c) => c.pick_ids));
+  const byId = new Map(picks.map((p) => [p.pick_id, p]));
+  let handle = null;
+  if (!fixture) {
+    try { handle = (await q(sb().from('x_bot_state').select('value').eq('key', 'x_username').limit(1)))[0]?.value || null; } catch (_) { /* no link column then */ }
+  }
+  const header = ['Posted (PT)', 'Game date', 'League', 'Game', 'Pick', 'Odds', 'Result', 'Units (1u flat)', 'Running units', 'Post'];
+  const rows = [header];
+  let running = 0;
+  for (const c of cards) {
+    const posted = c.created_at ? new Date(c.created_at).toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : c.slate_date;
+    for (const pid of c.pick_ids) {
+      const r = byId.get(pid);
+      if (!r) continue;
+      const graded = ['W', 'L', 'P'].includes(r.result);
+      const u = graded ? Math.round(select.flatUnits(r.result, r.odds) * 100) / 100 : '';
+      if (graded) running = Math.round((running + u) * 100) / 100;
+      rows.push([posted, r.game_date || c.slate_date, r.league, r.game, fmt.pickLine(r).replace(/^\S+ /, '').replace(/ \([^)]*\)$/, ''),
+        fmt.fmtOdds(r.odds), graded ? fmt.resultMark(r) : 'pending', u, graded ? running : '',
+        c.tweet_id && handle ? `https://x.com/${handle}/status/${c.tweet_id}` : '']);
+    }
+  }
+  console.log(`[x-bot] sheet: ${rows.length - 1} posted picks, running ${running >= 0 ? '+' : ''}${running}u`);
+  if (!LIVE) { rows.slice(0, 6).forEach((r) => console.log('  ' + r.join(' | '))); console.log('[x-bot] DRY RUN: sheet not written'); return; }
+  const { getSheetsClient } = require('../src/sheets');
+  const sheets = await getSheetsClient();
+  try {
+    await sheets.spreadsheets.values.clear({ spreadsheetId: id, range: 'A:J' });
+    await sheets.spreadsheets.values.update({ spreadsheetId: id, range: 'A1', valueInputOption: 'USER_ENTERED', requestBody: { values: rows } });
+  } catch (e) {
+    let who = '';
+    try { who = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON || '{}').client_email || ''; } catch (_) { /* ignore */ }
+    throw new Error(`sheet write failed (${e.message}). Share the sheet with ${who || 'the service account'} as Editor.`);
+  }
+  console.log('[x-bot] sheet updated');
+}
+
 // Vercel Cron starts the workflow with no inputs, so "auto" decides by the
 // Pacific hour: evening = tonight's card, morning = recap (+ new rules on
 // Mondays). Reply drafts run both times; they only email Nick.
 async function modeAuto() {
+  // 2026-12-27 (Nick): one picks post a night, ~9:30 PM PT. No morning recap
+  // reply and no reply drafts for now (modes still exist: --mode=recap|replies).
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
   const dow = new Date(`${ptDate(0)}T12:00:00Z`).getUTCDay();
   const steps = [];
   if (hour >= 20 || hour <= 1) steps.push(modeCard);
-  else if (hour >= 6 && hour <= 11) { if (dow === 1) steps.push(modeRules); steps.push(modeRecap); }
-  steps.push(modeReplies);
+  else if (hour >= 6 && hour <= 11 && dow === 1) steps.push(modeRules);
+  steps.push(modeSheet);
   for (const step of steps) {
     try { await step(); } catch (e) { console.error(`[x-bot] ${step.name} failed: ${e.message}`); process.exitCode = 1; }
   }
@@ -313,7 +359,7 @@ async function modeAuto() {
 
 async function main() {
   console.log(`[x-bot] mode=${args.mode} ${LIVE ? 'LIVE' : 'DRY RUN'}${fixture ? ` fixture=${args.fixture}` : ''}`);
-  const modes = { auto: modeAuto, card: modeCard, recap: modeRecap, rules: modeRules, replies: modeReplies, 'learn-voice': modeLearnVoice };
+  const modes = { auto: modeAuto, sheet: modeSheet, card: modeCard, recap: modeRecap, rules: modeRules, replies: modeReplies, 'learn-voice': modeLearnVoice };
   const fn = modes[args.mode];
   if (!fn) throw new Error(`unknown --mode (use ${Object.keys(modes).join(', ')})`);
   await fn();
