@@ -351,7 +351,8 @@ async function modeAuto() {
   const steps = [];
   if (hour >= 20 || hour <= 1) steps.push(modeCard);
   else if (hour >= 6 && hour <= 11 && dow === 1) steps.push(modeRules);
-  steps.push(modeSheet);
+  // The posted-picks Google Sheet is kept by a Claude scheduled task at
+  // midnight PT (Nick, 2026-12-27), not here. --mode=sheet still works by hand.
   for (const step of steps) {
     try { await step(); } catch (e) { console.error(`[x-bot] ${step.name} failed: ${e.message}`); process.exitCode = 1; }
   }

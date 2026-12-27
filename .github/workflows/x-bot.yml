@@ -1,8 +1,8 @@
 name: X Bot — post picks and results to Twitter
 
 # Posts the evening picks card (9-10 PM PT, once the day's picks are in) and
-# keeps the "posted picks" Google Sheet current (evening + 8 AM PT). Rebuilds
-# the weekly pick rules on Monday mornings. Recap replies and reply drafts are
+# rebuilds the weekly pick rules on Monday mornings (8 AM PT run). The
+# "posted picks" Google Sheet is updated by a Claude scheduled task at midnight. Recap replies and reply drafts are
 # off for now (Nick, 2026-12-27) but still runnable by mode.
 # See scripts/x-bot.js.
 #
