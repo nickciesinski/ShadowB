@@ -152,6 +152,7 @@ if (typeof document !== 'undefined' && !document.getElementById('sb-custom-style
     .r.fade .tick{background:var(--fade)}
     .r.fade .u{color:#ffd6b3}
     .r.fade .side i{color:var(--fade)}
+    .lkd{padding:9px 14px 10px 32px;font:600 10px/1 var(--mono);letter-spacing:.06em;color:var(--dim);border-top:1px solid #14171b;background:#0c0e11}
     .more{padding:9px 14px 10px 32px;font:600 10px/1 var(--mono);letter-spacing:.06em;color:var(--take);border-top:1px solid #14171b;background:#0c0e11;cursor:pointer}
     .apnl{font:600 15px/1 var(--mono);text-align:right;letter-spacing:-.02em}
     .apnl.up{color:var(--win)}.apnl.dn{color:var(--loss)}.apnl.fl{color:var(--dim)}
@@ -719,7 +720,7 @@ const propKey = (p) => `prop|${p.league}|${p.player}|${p.market}|${p.direction}|
 // while still filtering, leaving an empty screen with no visible way out.
 const LEAGUE_ORDER = ['NBA', 'NFL', 'NHL', 'MLB', 'EPL', 'LALIGA', 'SERIEA', 'BUNDESLIGA', 'UCL', 'MLS'];
 const leagueRank = (l) => { const i = LEAGUE_ORDER.indexOf(l); return i === -1 ? 99 : i; };
-function LeagueRow({ league, setLeague, counts, allCount, toggles = [], onSort }) {
+function LeagueRow({ league, setLeague, counts, allCount, toggles = [], onSort, note }) {
   const ls = Object.keys(counts).filter(l => l && counts[l] > 0);
   if (league !== 'All' && !ls.includes(league)) ls.push(league);
   ls.sort((a, b) => leagueRank(a) - leagueRank(b) || a.localeCompare(b));
@@ -740,7 +741,7 @@ function LeagueRow({ league, setLeague, counts, allCount, toggles = [], onSort }
     </div>
     {hiding > 0 && (
       <div className="filtnote">
-        <span>{league} ONLY · SHOWING {counts[league] || 0} OF {allCount}</span>
+        <span>{league} ONLY · {note || `SHOWING ${counts[league] || 0} OF ${allCount}`}</span>
         <b onClick={() => setLeague('All')}>SHOW ALL</b>
       </div>
     )}
@@ -974,6 +975,12 @@ function PicksTab({ lockedView, novigOrders, markNovig, picks, liveGames, myBets
     const k = `${p.league}|${p.away}@${p.home}|${p.startTime || ''}`;
     if (!games[k]) games[k] = { key: k, league: p.league, away: p.away, home: p.home, startTime: p.startTime, picks: [] };
     games[k].picks.push(p);
+  }
+  // 2026-12-27: locked picks move to the Locked tab, which read as "missing"
+  // here. Each game still on the list names the markets already locked.
+  for (const p of lockedVisible) {
+    const g = games[`${p.league}|${p.away}@${p.home}|${p.startTime || ''}`];
+    if (g) (g.locked = g.locked || []).push(p);
   }
   let gameList = Object.values(games);
   gameList.sort((a, b) => {
@@ -1317,7 +1324,8 @@ function PicksTab({ lockedView, novigOrders, markNovig, picks, liveGames, myBets
         </div>
       )}
 
-      <LeagueRow league={sf} setLeague={setSf} counts={leagueCounts} allCount={allPicks.length} onSort={() => setSortDesc(v => !v)} />
+      <LeagueRow league={sf} setLeague={setSf} counts={leagueCounts} allCount={allPicks.length} onSort={() => setSortDesc(v => !v)}
+        note={`SHOWING ${visible.length} OF ${allPicks.length - lockedCount}${lockedVisible.length ? ` · ${lockedVisible.length} LOCKED` : ''}`} />
 
       {pickMode === 'build' && (
         <div className="legend">
@@ -1372,6 +1380,9 @@ function PicksTab({ lockedView, novigOrders, markNovig, picks, liveGames, myBets
               {shown.map((p, i) => pickMode === 'build'
                 ? renderBuildRow(p, i)
                 : renderWatchRow(p, i))}
+              {g.locked && (
+                <div className="lkd">✓ {g.locked.map(p => marketMeta(p).code).join(' + ')} LOCKED</div>
+              )}
               {hidden.length > 0 && (
                 <div className="more" onClick={() => setExpandedGames(prev => ({ ...prev, [g.key]: true }))}>
                   + SHOW {hidden.map(p => marketMeta(p).code).join(' + ')} · NO EDGE
