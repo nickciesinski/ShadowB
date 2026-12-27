@@ -187,7 +187,7 @@ async function passPost(date, rules, slateCount) {
   if (args['no-pass']) return;
   const examples = await voiceExamples();
   const flavor = await voice.passFlavor({ date, slateCount, examples });
-  const text = `${shortDate(date)}. ${flavor.text}\n\n${fmt.FOOTER}`;
+  const text = `${shortDate(date)}. ${flavor.text}${fmt.FOOTER ? `\n\n${fmt.FOOTER}` : ''}`;
   console.log(`[x-bot] voice: ${flavor.source}`);
   console.log(`\n----- NO-CARD POST (${fmt.weightedLength(text)}/280) -----\n${text}\n---------------------------\n`);
   if (!LIVE) { console.log('[x-bot] DRY RUN: not posted'); return; }

@@ -5,7 +5,8 @@
  * attitude around them; it never touches a team, line or price.
  */
 
-const FOOTER = '21+ | Gambling problem? 1-800-GAMBLER';
+// 2026-12-27: Nick asked to drop the "21+ | Gambling problem?" line from posts.
+const FOOTER = '';
 
 // Team nicknames that are two words. Everything else uses the last word.
 const TWO_WORD = ['Red Sox', 'White Sox', 'Blue Jays', 'Trail Blazers', 'Maple Leafs', 'Blue Jackets',
@@ -81,8 +82,7 @@ function weightedLength(text) {
 function fits(text, limit = 280) { return weightedLength(text) <= limit; }
 
 function buildCardText({ intro, lines, outro }) {
-  return [intro, '', ...lines, '', outro, FOOTER].filter((x, i, a) =>
-    !(x === '' && (i === 0 || a[i - 1] === ''))).filter((x) => x !== undefined && x !== null)
+  return [intro, '', ...lines, '', outro, FOOTER].filter((x) => x !== undefined && x !== null)
     .join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
