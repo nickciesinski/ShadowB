@@ -185,6 +185,31 @@ function checkDraft({ fact, line }) {
   return { ok: true, reason: '' };
 }
 
+/**
+ * Claude writes the body of the pick-of-the-day tweet (Nick, 2026-12-27: the
+ * only Claude API use, after the pick and the fact are settled for free).
+ * The record line and the pick line are fixed by the bot; the body may use
+ * no number that isn't in the fact. Returns { body, source }.
+ */
+async function composeBody({ fact, line, pickLine, record, examples = [], date }) {
+  const fallback = { body: [fact, line].filter(Boolean).join('\n\n'), source: 'template' };
+  const facts = `${fact} ${pickLine} ${record}`;
+  const out = await askJson({
+    system: loadVoice(examples),
+    user: `Write the body of tonight's pick-of-the-day tweet. The bot puts "${record}" and the pick line "${pickLine}" above it, so don't repeat them.\n`
+      + `Supporting fact (keep every number exactly as written, add no other numbers): ${fact}\n`
+      + (line ? `A line of attitude you may use or improve: ${line}\n` : '')
+      + 'Two short sentences at most: the fact in plain words, then one line of attitude. Under 200 characters. No links, @mentions, hashtags or emoji.',
+    schema: { type: 'object', properties: { body: { type: 'string' } }, required: ['body'], additionalProperties: false },
+  });
+  const t = out && String(out.body || '').trim();
+  if (t && t.length <= 200 && !/https?:\/\/|www\.|@\w|#\w/i.test(t) && !BANNED.test(t) && !inventsNumbers(t, facts)) {
+    return { body: t, source: 'claude' };
+  }
+  if (out) console.warn('[xbot/voice] Claude body broke a rule; using the fact as written');
+  return fallback;
+}
+
 const PICK_TEMPLATES = [
   'The model likes it. The model has been wrong before.',
   'One pick. Graded in public, no deletes.',
@@ -192,4 +217,4 @@ const PICK_TEMPLATES = [
 ];
 function pickTemplate(date) { return pickOne(PICK_TEMPLATES, seedOf(date)); }
 
-module.exports = { checkDraft, pickTemplate, MODEL, loadVoice, inventsNumbers, okLine, cardFlavor, passFlavor, recapFlavor, replyDraft, BANNED, SENSITIVE, ASKS_IF_BOT };
+module.exports = { composeBody, checkDraft, pickTemplate, MODEL, loadVoice, inventsNumbers, okLine, cardFlavor, passFlavor, recapFlavor, replyDraft, BANNED, SENSITIVE, ASKS_IF_BOT };

@@ -86,12 +86,15 @@ function buildCardText({ intro, lines, outro }) {
     .join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/** Pick-of-the-day post: date line, the pick, the fact, one line of attitude. */
-function buildPickOfDayText({ dateLabel, line, fact, attitude }) {
-  return [`${dateLabel} pick of the day`, '', line, '', fact, '', attitude]
-    .filter((x) => x !== undefined && x !== null)
+/** Pick-of-the-day post: 30-day record, the pick, then the body (fact + attitude). */
+function buildPickOfDayText({ recordLine, line, body }) {
+  return [recordLine, '', line, '', body]
+    .filter((x) => x !== undefined && x !== null && x !== false)
     .join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+
+/** "x-y over past 30" — wins and losses only; pushes and pending don't count. */
+function thirtyDayLine(rec) { return `${rec.w}-${rec.l} over past 30`; }
 
 function buildRecapText({ intro, graded, rec, since }) {
   const lines = graded.map((r) => `${resultMark(r)}: ${pickLine(r)}`);
@@ -100,4 +103,4 @@ function buildRecapText({ intro, graded, rec, since }) {
 }
 
 module.exports = { FOOTER, nickname, fmtOdds, fmtLine, pickLine, resultMark, fmtUnits, fmtRecord,
-  weightedLength, fits, buildCardText, buildPickOfDayText, buildRecapText };
+  weightedLength, fits, buildCardText, buildPickOfDayText, thirtyDayLine, buildRecapText };

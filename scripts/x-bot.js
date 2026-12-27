@@ -134,6 +134,16 @@ async function voiceExamples() {
     return rows.map((r) => r.body);
   } catch (_) { return []; }
 }
+// Posted picks whose games fall in the 30 days before the slate date.
+async function thirtyDayRecord(date) {
+  if (fixture) return select.record(fixture.last30 || []);
+  const from = new Date(`${date}T12:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - 30);
+  const cards = (await cardsSince()).filter((c) => c.pick_ids && c.pick_ids.length);
+  const picks = await loadPicksById(cards.flatMap((c) => c.pick_ids));
+  return select.record(picks.filter((p) => (p.game_date || '') >= from.toISOString().slice(0, 10) && (p.game_date || '') < date));
+}
+
 async function cardsSince() {
   if (fixture) return fixture.cards || [];
   return q(sb().from('x_posts').select('slate_date, tweet_id, pick_ids, created_at').eq('kind', 'card').order('slate_date'));
@@ -199,16 +209,22 @@ async function modeCard() {
 
   const line = fmt.pickLine(pick);
   const check = draft ? voice.checkDraft(draft) : { ok: false, reason: 'no fact written yet' };
-  let text = fmt.buildPickOfDayText({
-    dateLabel: shortDate(date), line,
-    fact: check.ok ? draft.fact.trim() : null,
-    attitude: check.ok ? draft.line.trim() : voice.pickTemplate(date),
-  });
-  if (!fmt.fits(text)) {
-    console.log('[x-bot] post with fact is over 280; posting without the fact');
-    text = fmt.buildPickOfDayText({ dateLabel: shortDate(date), line, fact: null, attitude: voice.pickTemplate(date) });
+  const recordLine = fmt.thirtyDayLine(await thirtyDayRecord(date));
+  let body;
+  if (check.ok) {
+    // Only Claude API call in the bot: turn the free, checked fact into the tweet body.
+    const composed = await voice.composeBody({ fact: draft.fact.trim(), line: draft.line && draft.line.trim(), pickLine: line, record: recordLine, examples: await voiceExamples(), date });
+    body = composed.body;
+    console.log(`[x-bot] fact: used (${draft.fact_source || 'no source noted'}); body by ${composed.source}`);
+  } else {
+    body = voice.pickTemplate(date);
+    console.log(`[x-bot] fact: not used (${check.reason}); plain line, no Claude call`);
   }
-  console.log(`[x-bot] fact: ${check.ok ? `used (${draft.fact_source || 'no source noted'})` : `not used (${check.reason})`}`);
+  let text = fmt.buildPickOfDayText({ recordLine, line, body });
+  if (!fmt.fits(text)) {
+    console.log('[x-bot] over 280; posting without the fact');
+    text = fmt.buildPickOfDayText({ recordLine, line, body: voice.pickTemplate(date) });
+  }
   console.log(`\n----- PICK OF THE DAY (${fmt.weightedLength(text)}/280) -----\n${text}\n---------------------------\n`);
   if (!LIVE) { console.log('[x-bot] DRY RUN: not posted'); return; }
   const posted = await x.postTweet(text);

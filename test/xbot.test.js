@@ -105,9 +105,16 @@ test('drafted fact is checked before it goes out', () => {
   assert.ok(!voice.checkDraft({ fact: 'Fine fact.', line: 'tag @someone' }).ok);
 });
 
-test('pick of the day text', () => {
-  const t = fmt.buildPickOfDayText({ dateLabel: 'Dec 28', line: 'NFL Raiders ML (-157)', fact: 'Fact.', attitude: 'Line.' });
-  assert.strictEqual(t, 'Dec 28 pick of the day\n\nNFL Raiders ML (-157)\n\nFact.\n\nLine.');
-  const t2 = fmt.buildPickOfDayText({ dateLabel: 'Dec 28', line: 'NFL Raiders ML (-157)', fact: null, attitude: 'Line.' });
-  assert.strictEqual(t2, 'Dec 28 pick of the day\n\nNFL Raiders ML (-157)\n\nLine.');
+test('pick of the day text starts with the 30-day record', () => {
+  const rec = select.record([{ result: 'W', odds: -110 }, { result: 'L', odds: -110 }, { result: 'P', odds: -110 }, { result: 'W', odds: 120 }, { result: null }]);
+  assert.strictEqual(fmt.thirtyDayLine(rec), '2-1 over past 30');
+  const t = fmt.buildPickOfDayText({ recordLine: '2-1 over past 30', line: 'NFL Raiders ML (-157)', body: 'Fact. Line.' });
+  assert.strictEqual(t, '2-1 over past 30\n\nNFL Raiders ML (-157)\n\nFact. Line.');
+});
+
+test('composed body falls back to the fact when Claude is off', async () => {
+  delete process.env.ANTHROPIC_API_KEY;
+  const r = await voice.composeBody({ fact: 'The Raiders are 6-1 at home.', line: 'Fine.', pickLine: 'NFL Raiders ML (-157)', record: '2-1 over past 30', date: '2026-12-28' });
+  assert.strictEqual(r.source, 'template');
+  assert.strictEqual(r.body, 'The Raiders are 6-1 at home.\n\nFine.');
 });
