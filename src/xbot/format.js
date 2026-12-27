@@ -86,6 +86,13 @@ function buildCardText({ intro, lines, outro }) {
     .join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/** Pick-of-the-day post: date line, the pick, the fact, one line of attitude. */
+function buildPickOfDayText({ dateLabel, line, fact, attitude }) {
+  return [`${dateLabel} pick of the day`, '', line, '', fact, '', attitude]
+    .filter((x) => x !== undefined && x !== null)
+    .join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 function buildRecapText({ intro, graded, rec, since }) {
   const lines = graded.map((r) => `${resultMark(r)}: ${pickLine(r)}`);
   return [intro, '', ...lines, '', `Posted-picks record: ${fmtRecord(rec)} since ${since}`]
@@ -93,4 +100,4 @@ function buildRecapText({ intro, graded, rec, since }) {
 }
 
 module.exports = { FOOTER, nickname, fmtOdds, fmtLine, pickLine, resultMark, fmtUnits, fmtRecord,
-  weightedLength, fits, buildCardText, buildRecapText };
+  weightedLength, fits, buildCardText, buildPickOfDayText, buildRecapText };

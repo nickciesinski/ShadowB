@@ -80,3 +80,34 @@ test('X token: reuses a fresh access token, refreshes a stale one and saves the 
   assert.strictEqual(sent.opts.headers.Authorization, `Basic ${Buffer.from('cid:csec').toString('base64')}`);
   assert.strictEqual(saves.length, 1);
 });
+
+test('pick of the day follows league priority, then kept kinds, then stake, and skips started games', () => {
+  const now = Date.parse('2026-12-27T20:00:00Z');
+  const rules = { keep: ['NBA|total|8-9'], opts: {} };
+  const slate = [
+    { ...base, pick_id: 'n1', league: 'NHL', market: 'total', confidence: 8, odds: -110, final_units: 0.5, commence_time: '2026-12-28T01:00:00Z' },
+    { ...base, pick_id: 'b1', league: 'NBA', market: 'spread', confidence: 10, odds: -110, final_units: 0.3, commence_time: '2026-12-28T01:00:00Z' },
+    { ...base, pick_id: 'b2', league: 'NBA', market: 'total', confidence: 8, odds: -110, final_units: 0.1, commence_time: '2026-12-28T01:00:00Z' },
+    { ...base, pick_id: 'f1', league: 'NFL', market: 'spread', confidence: 10, odds: -110, final_units: 0.2, commence_time: '2026-12-27T18:00:00Z' }, // started
+    { ...base, pick_id: 'f2', league: 'NFL', market: 'moneyline', confidence: 10, odds: -400, final_units: 0.9, commence_time: '2026-12-28T01:00:00Z' }, // heavy chalk
+  ];
+  assert.strictEqual(select.pickOfDay(slate, rules, now).pick_id, 'b2');
+  slate.push({ ...base, pick_id: 'f3', league: 'NFL', market: 'total', confidence: 7, odds: 105, final_units: 0.05, commence_time: '2026-12-28T01:00:00Z' });
+  assert.strictEqual(select.pickOfDay(slate, rules, now).pick_id, 'f3');
+  assert.strictEqual(select.pickOfDay([], rules, now), null);
+});
+
+test('drafted fact is checked before it goes out', () => {
+  assert.ok(voice.checkDraft({ fact: 'The Raiders are 6-1 at home this season.', line: 'The model and I agree for once.' }).ok);
+  assert.ok(!voice.checkDraft({ fact: 'See https://example.com', line: 'x' }).ok);
+  assert.ok(!voice.checkDraft({ fact: 'Lock of the week.', line: 'x' }).ok);
+  assert.ok(!voice.checkDraft({ fact: '', line: 'x' }).ok);
+  assert.ok(!voice.checkDraft({ fact: 'Fine fact.', line: 'tag @someone' }).ok);
+});
+
+test('pick of the day text', () => {
+  const t = fmt.buildPickOfDayText({ dateLabel: 'Dec 28', line: 'NFL Raiders ML (-157)', fact: 'Fact.', attitude: 'Line.' });
+  assert.strictEqual(t, 'Dec 28 pick of the day\n\nNFL Raiders ML (-157)\n\nFact.\n\nLine.');
+  const t2 = fmt.buildPickOfDayText({ dateLabel: 'Dec 28', line: 'NFL Raiders ML (-157)', fact: null, attitude: 'Line.' });
+  assert.strictEqual(t2, 'Dec 28 pick of the day\n\nNFL Raiders ML (-157)\n\nLine.');
+});

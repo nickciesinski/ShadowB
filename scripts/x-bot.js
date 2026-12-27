@@ -151,33 +151,69 @@ async function modeRules() {
   return rules;
 }
 
+async function loadDraft(date) {
+  if (fixture) return fixture.draft || null;
+  try {
+    return (await q(sb().from('x_post_drafts').select('*').eq('slate_date', date).limit(1)))[0] || null;
+  } catch (e) { console.log(`[x-bot] no draft table/row: ${e.message}`); return null; }
+}
+
+// The nightly Claude scheduled task (~8:30 PM PT) normally chooses the pick
+// with the same rule (league priority, then this week's kept kinds of pick,
+// then stake, then confidence) and saves it with its fact. This mode does the
+// choosing alone, by hand, e.g. to check what the task should pick.
+async function modeChoose() {
+  const date = args.date || ptDate(1);
+  const existing = await loadDraft(date);
+  if (existing && existing.pick_id) { console.log(`[x-bot] ${date} pick already chosen: ${existing.pick_id}`); return existing; }
+  const rules = await getRules(mondayOf(date));
+  const slate = await loadSlate(date);
+  const pick = select.pickOfDay(slate, rules);
+  if (!pick) { console.log(`[x-bot] ${date}: no eligible pick among ${slate.length} approved`); return null; }
+  console.log(`[x-bot] ${date} pick of the day: ${fmt.pickLine(pick)} (${pick.pick_id})`);
+  if (LIVE) await q(sb().from('x_post_drafts').upsert({ slate_date: date, pick_id: pick.pick_id }, { onConflict: 'slate_date', ignoreDuplicates: true }).select('slate_date'));
+  else console.log('[x-bot] DRY RUN: choice not saved');
+  return { slate_date: date, pick_id: pick.pick_id };
+}
+
+// 9-10 PM PT: post the pick of the day, with the fact if one is ready and clean.
+// No Claude API calls (Nick, 2026-12-27): the fact and line come from the
+// scheduled task; without them the post uses a plain line.
 async function modeCard() {
   const date = args.date || ptDate(1);
   if (LIVE) {
     const existing = await q(sb().from('x_posts').select('tweet_id').eq('kind', 'card').eq('slate_date', date).limit(1));
-    if (existing.length) { console.log(`[x-bot] card for ${date} already posted (${existing[0].tweet_id}); skipping`); return; }
+    if (existing.length) { console.log(`[x-bot] ${date} already posted (${existing[0].tweet_id}); skipping`); return; }
   }
-  const rules = await getRules(mondayOf(date));
   const slate = await loadSlate(date);
-  let card = select.pickCard(slate, rules);
-  console.log(`[x-bot] ${date}: ${slate.length} approved picks on the slate, ${card.length} make the card (rules keep: ${rules.keep.join(', ') || 'none'})`);
-  if (!card.length) return passPost(date, rules, slate.length);
-
-  const examples = await voiceExamples();
-  let text;
-  for (;;) {
-    const lines = card.map(fmt.pickLine);
-    const flavor = await voice.cardFlavor({ lines, fallback: rules.fallback, examples, date });
-    text = fmt.buildCardText({ intro: `${shortDate(date)}. ${flavor.intro}`, lines, outro: flavor.outro });
-    console.log(`[x-bot] voice: ${flavor.source}`);
-    if (fmt.fits(text) || card.length === 1) break;
-    card = card.slice(0, -1); // too long: drop the last pick and rewrite
+  let draft = await loadDraft(date);
+  let pick = draft && slate.find((r) => r.pick_id === draft.pick_id);
+  if (pick && Date.parse(pick.commence_time || '') <= Date.now()) pick = null; // already started
+  if (!pick) {
+    if (draft) console.log(`[x-bot] saved pick ${draft.pick_id} no longer usable; choosing again`);
+    draft = null;
+    const rules = await getRules(mondayOf(date));
+    pick = select.pickOfDay(slate, rules);
   }
-  console.log(`\n----- CARD (${fmt.weightedLength(text)}/280) -----\n${text}\n---------------------------\n`);
+  if (!pick) { console.log(`[x-bot] ${date}: no eligible pick among ${slate.length} approved; no post`); return; }
+
+  const line = fmt.pickLine(pick);
+  const check = draft ? voice.checkDraft(draft) : { ok: false, reason: 'no fact written yet' };
+  let text = fmt.buildPickOfDayText({
+    dateLabel: shortDate(date), line,
+    fact: check.ok ? draft.fact.trim() : null,
+    attitude: check.ok ? draft.line.trim() : voice.pickTemplate(date),
+  });
+  if (!fmt.fits(text)) {
+    console.log('[x-bot] post with fact is over 280; posting without the fact');
+    text = fmt.buildPickOfDayText({ dateLabel: shortDate(date), line, fact: null, attitude: voice.pickTemplate(date) });
+  }
+  console.log(`[x-bot] fact: ${check.ok ? `used (${draft.fact_source || 'no source noted'})` : `not used (${check.reason})`}`);
+  console.log(`\n----- PICK OF THE DAY (${fmt.weightedLength(text)}/280) -----\n${text}\n---------------------------\n`);
   if (!LIVE) { console.log('[x-bot] DRY RUN: not posted'); return; }
   const posted = await x.postTweet(text);
-  await q(sb().from('x_posts').insert({ kind: 'card', slate_date: date, tweet_id: posted.id, pick_ids: card.map((r) => r.pick_id), body: text, rules_week: mondayOf(date) }).select('id'));
-  console.log(`[x-bot] posted card ${posted.id}`);
+  await q(sb().from('x_posts').insert({ kind: 'card', slate_date: date, tweet_id: posted.id, pick_ids: [pick.pick_id], body: text, rules_week: mondayOf(date) }).select('id'));
+  console.log(`[x-bot] posted ${posted.id}`);
 }
 
 // Nothing passed this week's rules: say so instead of posting picks the model
@@ -360,7 +396,7 @@ async function modeAuto() {
 
 async function main() {
   console.log(`[x-bot] mode=${args.mode} ${LIVE ? 'LIVE' : 'DRY RUN'}${fixture ? ` fixture=${args.fixture}` : ''}`);
-  const modes = { auto: modeAuto, sheet: modeSheet, card: modeCard, recap: modeRecap, rules: modeRules, replies: modeReplies, 'learn-voice': modeLearnVoice };
+  const modes = { auto: modeAuto, choose: modeChoose, sheet: modeSheet, card: modeCard, recap: modeRecap, rules: modeRules, replies: modeReplies, 'learn-voice': modeLearnVoice };
   const fn = modes[args.mode];
   if (!fn) throw new Error(`unknown --mode (use ${Object.keys(modes).join(', ')})`);
   await fn();

@@ -49,3 +49,15 @@ alter table public.x_bot_rules    enable row level security;
 alter table public.x_reply_drafts enable row level security;
 alter table public.x_bot_voice    enable row level security;
 alter table public.x_bot_state    enable row level security;
+
+-- 2026-12-27 — pick of the day + the fact a Claude scheduled task writes for it.
+create table if not exists public.x_post_drafts (
+  slate_date       date primary key,
+  pick_id          text not null,
+  chosen_at        timestamptz not null default now(),
+  fact             text,
+  line             text,
+  fact_source      text,
+  fact_written_at  timestamptz
+);
+alter table public.x_post_drafts enable row level security;

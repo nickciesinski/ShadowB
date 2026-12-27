@@ -170,4 +170,26 @@ async function replyDraft({ comment, author, ourPost, recordText, examples = [] 
   return { skip: false, reason: '', reply: clean(out.reply) };
 }
 
-module.exports = { MODEL, loadVoice, inventsNumbers, okLine, cardFlavor, passFlavor, recapFlavor, replyDraft, BANNED, SENSITIVE, ASKS_IF_BOT };
+/**
+ * Checks the fact and the line the nightly Claude scheduled task wrote before
+ * they go out under Nick's name. Returns { ok, reason }.
+ */
+function checkDraft({ fact, line }) {
+  for (const [name, v, max] of [['fact', fact, 200], ['line', line, 110]]) {
+    const t = clean(v);
+    if (!t) return { ok: false, reason: `${name} missing` };
+    if (t.length > max) return { ok: false, reason: `${name} longer than ${max}` };
+    if (/https?:\/\/|www\.|@\w|#\w/i.test(t)) return { ok: false, reason: `${name} has a link, mention or hashtag` };
+    if (BANNED.test(t)) return { ok: false, reason: `${name} has a banned word or sportsbook name` };
+  }
+  return { ok: true, reason: '' };
+}
+
+const PICK_TEMPLATES = [
+  'The model likes it. The model has been wrong before.',
+  'One pick. Graded in public, no deletes.',
+  'Model\'s pick. If it loses, I\'ll hear about it.',
+];
+function pickTemplate(date) { return pickOne(PICK_TEMPLATES, seedOf(date)); }
+
+module.exports = { checkDraft, pickTemplate, MODEL, loadVoice, inventsNumbers, okLine, cardFlavor, passFlavor, recapFlavor, replyDraft, BANNED, SENSITIVE, ASKS_IF_BOT };

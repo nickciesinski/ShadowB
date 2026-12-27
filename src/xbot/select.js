@@ -135,6 +135,36 @@ function pickCard(slate, rules) {
     - Date.parse(b.commence_time || b.start_time || 0));
 }
 
+/**
+ * Pick of the day (Nick, 2026-12-27): one pick, league priority NFL > NBA >
+ * MLB > NHL. Within the first league that has an eligible pick, prefer the
+ * kinds of pick this week's rules keep, then the model's stake, then its
+ * confidence. Same eligibility as the card (approved, locked, tradeable,
+ * no heavy chalk or long shots) and the game must not have started.
+ */
+const LEAGUE_PRIORITY = ['NFL', 'NBA', 'MLB', 'NHL'];
+function pickOfDay(slate, rules, now = Date.now()) {
+  const o = { ...DEFAULTS, ...((rules && rules.opts) || {}) };
+  const keep = new Set((rules && rules.keep) || []);
+  const eligible = slate.filter((r) =>
+    r.pick_purpose === 'bet' && r.approval_status === 'approved' && r.locked_at
+    && r.tradeable !== false
+    && Number.isFinite(Number(r.odds)) && Number(r.odds) >= o.oddsMin && Number(r.odds) <= o.oddsMax
+    && LEAGUE_PRIORITY.includes(r.league)
+    && !(Date.parse(r.commence_time || '') <= now));
+  for (const lg of LEAGUE_PRIORITY) {
+    const pool = eligible.filter((r) => r.league === lg);
+    if (!pool.length) continue;
+    pool.sort((a, b) =>
+      (keep.has(segmentKey(b)) - keep.has(segmentKey(a)))
+      || Number(b.final_units || 0) - Number(a.final_units || 0)
+      || Number(b.confidence || 0) - Number(a.confidence || 0)
+      || String(a.pick_id).localeCompare(String(b.pick_id)));
+    return pool[0];
+  }
+  return null;
+}
+
 /** Record over graded posted picks: { w, l, p, units, pending }. */
 function record(rows) {
   const out = { w: 0, l: 0, p: 0, units: 0, pending: 0 };
@@ -149,4 +179,4 @@ function record(rows) {
   return out;
 }
 
-module.exports = { DEFAULTS, confBand, segmentKey, flatUnits, aggregateSegments, buildWeeklyRules, pickCard, record };
+module.exports = { LEAGUE_PRIORITY, pickOfDay, DEFAULTS, confBand, segmentKey, flatUnits, aggregateSegments, buildWeeklyRules, pickCard, record };
