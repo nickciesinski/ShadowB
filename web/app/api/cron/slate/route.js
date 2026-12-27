@@ -41,7 +41,7 @@ export async function GET(request) {
   const repo = soccer ? SOCCER_REPO : REPO;
   // Allowlist: this route may only start the pipeline workflows, never an
   // arbitrary one supplied in a query string.
-  const ALLOWED = new Set(['morning-chain.yml', 'evening-digest.yml', 'final-card.yml', 'app-check.yml', 'trigger19.yml']);
+  const ALLOWED = new Set(['morning-chain.yml', 'evening-digest.yml', 'final-card.yml', 'app-check.yml', 'trigger19.yml', 'x-bot.yml']);
   if (!(soccer ? SOCCER_ALLOWED : ALLOWED).has(workflow)) {
     return NextResponse.json({ ok: false, error: `workflow not allowed: ${workflow}` }, { status: 400 });
   }

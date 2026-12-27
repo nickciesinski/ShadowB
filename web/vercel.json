@@ -84,6 +84,22 @@
     {
       "path": "/api/cron/slate?repo=soccer&workflow=snapshot.yml&ukHour=18",
       "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=x-bot.yml&ptHour=22",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=x-bot.yml&ptHour=22",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=x-bot.yml&ptHour=8",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=x-bot.yml&ptHour=8",
+      "schedule": "0 16 * * *"
     }
   ]
 }

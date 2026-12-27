@@ -8,11 +8,12 @@ name: X Bot — post picks and results to Twitter
 # NOTHING POSTS until ALL are true:
 #   1. X_CLIENT_ID / X_CLIENT_SECRET are repo secrets (and set in Vercel),
 #   2. Nick has approved the bot once at https://<web app>/api/x/connect, and
-#   3. the repo variable X_BOT_LIVE is set to 1.
-# Without X_BOT_LIVE=1 every run is a dry run that prints what it would post.
+#   3. X_BOT_LIVE is 1 — the default since 2026-12-27, when Nick said go live.
+#      To pause posting, set the repo variable X_BOT_LIVE=0.
 #
 # No `schedule:` on purpose (GitHub's cron lags hours on this repo). Vercel Cron
-# starts it through /api/cron/slate, which runs it with mode=auto.
+# starts it through /api/cron/slate at 10 PM and 8 AM PT (web/vercel.json),
+# which runs it with mode=auto.
 on:
   workflow_dispatch:
     inputs:
@@ -49,7 +50,7 @@ jobs:
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           node scripts/x-bot.js $ARGS
         env:
-          X_BOT_LIVE: ${{ vars.X_BOT_LIVE }}
+          X_BOT_LIVE: ${{ vars.X_BOT_LIVE || '1' }}  # live since 2026-12-27 (Nick said yes); set repo variable X_BOT_LIVE=0 to pause
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
