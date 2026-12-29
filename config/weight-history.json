@@ -174,6 +174,47 @@
           }
         }
       }
+    },
+    {
+      "date": "2026-12-29",
+      "why": "NBA total weights set to 0 (look-back 2026-12-27: all-0 beat them on unseen picks 4 weeks running, +25.4% per bet, and passes the probability check: log loss 0.6948 vs 0.7144). Old set kept so each weekly run checks whether going back would do better.",
+      "weights": {
+        "NBA": {
+          "total": {
+            "nba_pace_adj_net": 0,
+            "point_differential_diff": 0.1,
+            "offense_ppg_diff": 1,
+            "defense_papg_diff": -0.8,
+            "recent_form_l10_diff": 0.05,
+            "recent_form_l5_diff": 0.1,
+            "recent_form_l3_diff": 0.2,
+            "recent_form_l1_diff": 0.25,
+            "offensive_rating_diff": 0.4,
+            "defensive_rating_diff": -0.3,
+            "pace_factor": 0.75,
+            "pace_combined": 1,
+            "fg_percentage_combined": 0.3,
+            "three_point_combined": 0.2,
+            "turnovers_combined": -0.1,
+            "total_injury_weight": -0.3,
+            "severe_injury_factor": 0,
+            "injury_weight_diff": 0,
+            "injury_gap_diff": 0,
+            "sp_edge_total": 1.6,
+            "sp_pred_total": 0.55,
+            "nba_tz_shift_diff": 0,
+            "nba_rest_days_diff": 0,
+            "nba_b2b_diff": 0,
+            "nba_density_diff": 0,
+            "nba_travel_miles_diff": 0,
+            "nba_margin_l5_diff": 0,
+            "nba_margin_l10_diff": 0,
+            "nba_margin_l5_surge_diff": 0,
+            "nba_game_pts_l5_surge": 0,
+            "nba_pace_est": 0
+          }
+        }
+      }
     }
   ]
 }

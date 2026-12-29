@@ -19,7 +19,8 @@
       "minEdgePct": 2.5,
       "maxUncertainty": 0.65,
       "trackingOnlyMarkets": [
-        "total"
+        "total",
+        "spread"
       ]
     },
     "MLB": {
@@ -76,7 +77,20 @@
         }
       },
       "reason": "Clean-era review: oversized claimed edges lose (NHL 20+ pts, NFL 30+ pts); NHL ML underdogs -24% flat ROI (n~60); NBA totals 39% win rate, -25% flat ROI (n=71). Hand-set by Nick's request."
+    },
+    {
+      "date": "2026-12-29",
+      "league": "NBA",
+      "changes": {
+        "NBA": {
+          "trackingOnlyMarkets": [
+            "total",
+            "spread"
+          ]
+        }
+      },
+      "reason": "Staked NBA spreads 179-203-3 since 10/31 (favorites -10.9%, underdogs -8.1% flat ROI, closing line about -0.2 pts); nothing held up in the look-back. Hand-set by Nick's go-ahead 2026-12-29."
     }
   ],
-  "_caps_doc": "maxEdgePct: claimed edges above this are tracking-only (model likely missing info). trackingOnlyMarkets / trackingOnlyMlUnderdogs: segments Nick moved to tracking-only on 2026-10-31. Both are guards \u2014 they never change a side or drop a pick."
+  "_caps_doc": "maxEdgePct: claimed edges above this are tracking-only (model likely missing info). trackingOnlyMarkets / trackingOnlyMlUnderdogs: segments Nick moved to tracking-only (2026-10-31; NBA spread 2026-12-29). Both are guards \u2014 they never change a side or drop a pick."
 }

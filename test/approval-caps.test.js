@@ -19,10 +19,14 @@ test('NHL: moneyline underdogs are tracking-only, favourites are not', () => {
   assert.strictEqual(shouldApprove({ ...base, betType: 'moneyline', _edge: 8, _odds: -140 }, t, 'NHL').approved, true);
 });
 
-test('NBA: totals are tracking-only; spreads are uncapped', () => {
+test('NBA: totals and spreads are tracking-only (spreads since 2026-12-29); moneyline is not', () => {
   const t = getThresholds('NBA');
   assert.strictEqual(shouldApprove({ ...base, betType: 'total', _edge: 8, _odds: -110 }, t, 'NBA').approved, false);
-  assert.strictEqual(shouldApprove({ ...base, betType: 'spread', _edge: 28, _odds: -110 }, t, 'NBA').approved, true);
+  const sp = shouldApprove({ ...base, betType: 'spread', _edge: 28, _odds: -110 }, t, 'NBA');
+  assert.strictEqual(sp.approved, false);
+  assert.ok(sp.reasons.some(x => /spread set to tracking-only/.test(x)));
+  const ml = shouldApprove({ ...base, betType: 'moneyline', _edge: 8, _odds: -110 }, t, 'NBA');
+  assert.ok(!ml.reasons.some(x => /set to tracking-only/.test(x)));
 });
 
 test('NBA: real total picks (betType over/under) are tracking-only too', () => {

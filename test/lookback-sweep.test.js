@@ -100,3 +100,18 @@ test('probability gate: NHL moneyline weights x1.66 fail, today\'s pass', () => 
   const c = sweepCell(recs, 'NHL', 'moneyline', tlN, 50, 1, [{ name: 'v2.5 x1.66', weights: w166 }]);
   assert.strictEqual(c.tracked[0].gateOk, false);
 });
+
+test('flip every pick: bets the other side of every logged pick, and is always reported', () => {
+  const { out, w } = fakeRecords(600, false, 17);
+  for (const r of out.slice(0, 50)) {
+    const same = playOne(r, r.oldAdj);
+    const flip = playOne(r, r.oldAdj, true);
+    assert.strictEqual(flip.flipped, true);
+    assert.strictEqual(flip.won, !same.won);
+  }
+  const c = sweepCell(out, 'NBA', 'spread', tl(w), 50, 42);
+  const t = c.tracked.find(x => x.flip);
+  assert.ok(t, 'flip set missing from the report');
+  // Win rates of a side and its flip add to 100%.
+  assert.ok(Math.abs(t.all.winPct + c.cur.winPct - 100) < 1e-9);
+});

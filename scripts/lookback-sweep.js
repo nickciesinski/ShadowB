@@ -258,9 +258,10 @@ function passesGate(st, cur, market) {
 }
 
 /** Flat-unit result of one record when the weights give contribution newAdj. */
-function playOne(r, newAdj) {
+function playOne(r, newAdj, flip = false) {
   const xNew = r.x - r.oldAdj + newAdj;
-  const pickA = xNew - r.q > 0;
+  let pickA = xNew - r.q > 0;
+  if (flip) pickA = !pickA; // "flip every pick": bet the side the weights did not pick
   const won = pickA ? r.aSideWon : !r.aSideWon;
   let dec;
   if (pickA === r.pickedA) dec = r.pickDec || DEC_110;
@@ -283,6 +284,9 @@ function buildConfigs(marketWeights, nRandom, rand, tracked = []) {
   // Earlier weights we changed away from (or shadow sets we track but don't run) (config/weight-history.json), so
   // every run shows whether going back would have done better.
   for (const t of tracked) configs.push({ name: t.name, mods: {}, damp: 1, set: t.weights, tracked: true });
+  // 2026-12-29 (Nick): always test betting the other side of every pick with
+  // today's weights. Same claimed chances, so it is judged like any other set.
+  configs.push({ name: 'flip every pick (bet the other side)', mods: {}, damp: 1, flip: true, tracked: true });
   for (const key of keys) {
     configs.push({ name: `zero ${key}`, mods: { [key]: 0 }, damp: 1 });
     configs.push({ name: `half ${key}`, mods: { [key]: 0.5 }, damp: 1 });
@@ -303,25 +307,27 @@ function buildConfigs(marketWeights, nRandom, rand, tracked = []) {
   return configs;
 }
 function describe(cfg, base) {
-  if (cfg.set) return cfg.name;
+  if (cfg.set || cfg.flip) return cfg.name;
   const parts = Object.entries(cfg.mods).map(([k, m]) =>
     `${k} ${base[k]}→${Number((base[k] * m).toFixed(3))}`);
   if (cfg.damp !== 1) parts.push(`all weights x${cfg.damp}`);
   return parts.length ? parts.join(', ') : 'today\'s weights';
 }
-const cfgKey = (cfg) => (cfg.set ? `set:${cfg.name}` : JSON.stringify([Object.entries(cfg.mods).sort(), cfg.damp]));
+const cfgKey = (cfg) => (cfg.flip ? 'flip' : cfg.set ? `set:${cfg.name}` : JSON.stringify([Object.entries(cfg.mods).sort(), cfg.damp]));
 
 /** Per-record new contribution for one config (current weights + mods). */
 function newAdjs(records, cfg, curW, curDamp, league, market) {
   const w = cfg.set ? { ...cfg.set } : { ...curW };
   for (const [k, m] of Object.entries(cfg.mods)) w[k] = (w[k] || 0) * m;
   const toAdj = market === 'total' ? scoreToTotalAdj : scoreToMarginAdj;
-  return records.map(r => toAdj(scoreMarket(r.features, w), league) * curDamp * cfg.damp);
+  const out = records.map(r => toAdj(scoreMarket(r.features, w), league) * curDamp * cfg.damp);
+  if (cfg.flip) out.flip = true; // score() reads this to bet the other side
+  return out;
 }
 function score(records, adjs, idx) {
   let n = 0, wins = 0, profit = 0, flips = 0, clvSum = 0, nClv = 0;
   for (const i of idx) {
-    const o = playOne(records[i], adjs[i]);
+    const o = playOne(records[i], adjs[i], adjs.flip === true);
     n++; if (o.won) wins++; profit += o.profit; if (o.flipped) flips++;
     if (o.clv != null) { clvSum += o.clv; nClv++; }
   }
@@ -359,7 +365,7 @@ function sweepCell(records, league, market, tl, nRandom, seed, tracked = []) {
   });
   const roi = pack(wf.roi);
   const trackedOut = configs.map((c, ci) => ({ c, ci })).filter(x => x.c.tracked).map(({ c, ci }) => ({
-    name: c.name, all: results[ci].all, prob: probs[ci], gateOk: gateOk[ci],
+    name: c.name, flip: !!c.flip, all: results[ci].all, prob: probs[ci], gateOk: gateOk[ci],
     roiTests: wf.roi.folds.map(f => f.testLift[ci]), clvTests: wf.clv.folds.map(f => f.testLift[ci]),
   }));
   return {
@@ -462,8 +468,10 @@ function buildMarkdown(cells, meta, flagged) {
     L.push(`Replayed picks: ${c.n}. As actually picked: ${r1(c.asPicked.winPct)}% wins, ${sgn(c.asPicked.roi)}% per bet, ${sgn(c.asPicked.clv)} pts vs close. With today's weights: ${r1(c.cur.winPct)}% wins, ${sgn(c.cur.roi)}% per bet, ${sgn(c.cur.clv)} pts vs close.`, '');
     for (const t of c.tracked || []) {
       const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
-      L.push(`**Going back to the ${t.name}:** all picks ${r1(t.all.winPct)}% wins, ${sgn(t.all.roi)}% per bet, ${sgn(t.all.clv)} pts vs close`
-        + ` (today's weights: ${sgn(c.cur.roi)}%, ${sgn(c.cur.clv)} pts). On unseen tests vs today's: results ${sgn(avg(t.roiTests))}%, closing line ${sgn(avg(t.clvTests))} pts. Positive = the old weights were better.`
+      const head = t.flip ? '**Betting the other side of every pick:**' : `**Going back to the ${t.name}:**`;
+      const better = t.flip ? 'flipping was better' : 'the old weights were better';
+      L.push(`${head} all picks ${r1(t.all.winPct)}% wins, ${sgn(t.all.roi)}% per bet, ${sgn(t.all.clv)} pts vs close`
+        + ` (today's weights: ${sgn(c.cur.roi)}%, ${sgn(c.cur.clv)} pts). On unseen tests vs today's: results ${sgn(avg(t.roiTests))}%, closing line ${sgn(avg(t.clvTests))} pts. Positive = ${better}.`
         + (t.prob ? ` Probabilities: log loss ${t.prob.logLoss.toFixed(4)} vs today's ${c.cur.prob.logLoss.toFixed(4)}, avg gap ${r1(t.prob.meanGap * 100)} vs ${r1(c.cur.prob.meanGap * 100)} pts (${t.gateOk ? 'passes' : 'FAILS'} the probability check).` : ''), '');
     }
     for (const card of CARDS) {
