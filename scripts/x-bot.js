@@ -29,6 +29,8 @@ const voice = require('../src/xbot/voice');
 const x = require('../src/xbot/x-client');
 
 const TZ = 'America/Los_Angeles';
+// X pay-per-use price for one post without a link (docs read 2026-12-24).
+const X_POST_USD = 0.015;
 const args = Object.fromEntries(process.argv.slice(2).map((a) => {
   const m = a.match(/^--([^=]+)(?:=(.*))?$/);
   return m ? [m[1], m[2] === undefined ? true : m[2]] : [a, true];
@@ -228,8 +230,13 @@ async function modeCard() {
   console.log(`\n----- PICK OF THE DAY (${fmt.weightedLength(text)}/280) -----\n${text}\n---------------------------\n`);
   if (!LIVE) { console.log('[x-bot] DRY RUN: not posted'); return; }
   const posted = await x.postTweet(text);
-  await q(sb().from('x_posts').insert({ kind: 'card', slate_date: date, tweet_id: posted.id, pick_ids: [pick.pick_id], body: text, rules_week: mondayOf(date) }).select('id'));
+  const claude = voice.takeUsage();
+  const claudeUsd = claude.reduce((a, c) => a + c.usd, 0);
+  const cost = { x_post_usd: X_POST_USD, claude_usd: Math.round(claudeUsd * 1e5) / 1e5, claude_calls: claude,
+    total_usd: Math.round((X_POST_USD + claudeUsd) * 1e5) / 1e5 };
+  await q(sb().from('x_posts').insert({ kind: 'card', slate_date: date, tweet_id: posted.id, pick_ids: [pick.pick_id], body: text, rules_week: mondayOf(date), cost }).select('id'));
   console.log(`[x-bot] posted ${posted.id}`);
+  console.log(`[x-bot] cost: X $${X_POST_USD.toFixed(3)} + Claude $${cost.claude_usd.toFixed(4)} = $${cost.total_usd.toFixed(4)}`);
 }
 
 // Nothing passed this week's rules: say so instead of posting picks the model

@@ -118,3 +118,12 @@ test('composed body falls back to the fact when Claude is off', async () => {
   assert.strictEqual(r.source, 'template');
   assert.strictEqual(r.body, 'The Raiders are 6-1 at home.\n\nFine.');
 });
+
+test('Claude usage is priced per call', () => {
+  voice.takeUsage();
+  voice.logUsage({ model: 'claude-opus-5-6', usage: { input_tokens: 1000, output_tokens: 500 } });
+  const u = voice.takeUsage();
+  assert.strictEqual(u.length, 1);
+  assert.strictEqual(u[0].usd, 0.014); // 1000*$4/M + 500*$20/M
+  assert.strictEqual(voice.takeUsage().length, 0);
+});

@@ -52,6 +52,27 @@ function client() {
   return _client;
 }
 
+// Per-call Claude cost (Nick, 2026-12-29: "Add the logging"). Prices are the
+// published per-million-token rates for the model that served the call.
+const PRICES = {
+  'claude-opus-5-6': { in: 4, out: 20, cacheRead: 0.2 },
+  'claude-opus-4-8': { in: 5, out: 25, cacheRead: 0.5 },
+};
+const usageLog = [];
+function logUsage(res) {
+  const u = (res && res.usage) || {};
+  const model = (res && res.model) || MODEL;
+  const p = PRICES[model] || PRICES[MODEL];
+  const inTok = Number(u.input_tokens || 0) + Number(u.cache_creation_input_tokens || 0);
+  const cacheTok = Number(u.cache_read_input_tokens || 0);
+  const outTok = Number(u.output_tokens || 0);
+  const usd = (inTok * p.in + cacheTok * p.cacheRead + outTok * p.out) / 1e6;
+  const entry = { model, input_tokens: inTok, cache_read_tokens: cacheTok, output_tokens: outTok, usd: Math.round(usd * 1e5) / 1e5 };
+  usageLog.push(entry);
+  console.log(`[xbot/voice] Claude ${model}: ${inTok} in + ${outTok} out tokens = $${entry.usd.toFixed(4)}`);
+}
+function takeUsage() { return usageLog.splice(0, usageLog.length); }
+
 async function askJson({ system, user, schema, maxTokens = 2000 }) {
   const c = client();
   if (!c) return null;
@@ -65,6 +86,7 @@ async function askJson({ system, user, schema, maxTokens = 2000 }) {
       system,
       messages: [{ role: 'user', content: user }],
     });
+    logUsage(res);
     if (res.stop_reason !== 'end_turn') {
       console.warn(`[xbot/voice] model stopped with ${res.stop_reason}; using template`);
       return null;
@@ -217,4 +239,4 @@ const PICK_TEMPLATES = [
 ];
 function pickTemplate(date) { return pickOne(PICK_TEMPLATES, seedOf(date)); }
 
-module.exports = { composeBody, checkDraft, pickTemplate, MODEL, loadVoice, inventsNumbers, okLine, cardFlavor, passFlavor, recapFlavor, replyDraft, BANNED, SENSITIVE, ASKS_IF_BOT };
+module.exports = { takeUsage, logUsage, composeBody, checkDraft, pickTemplate, MODEL, loadVoice, inventsNumbers, okLine, cardFlavor, passFlavor, recapFlavor, replyDraft, BANNED, SENSITIVE, ASKS_IF_BOT };

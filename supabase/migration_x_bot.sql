@@ -61,3 +61,6 @@ create table if not exists public.x_post_drafts (
   fact_written_at  timestamptz
 );
 alter table public.x_post_drafts enable row level security;
+
+-- 2026-12-29 — per-post cost (X post + Claude tokens), Nick asked for the logging.
+alter table public.x_posts add column if not exists cost jsonb;
