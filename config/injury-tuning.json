@@ -21,6 +21,14 @@
         "holdoutLift": 0.01,
         "holdoutGames": 83,
         "event": "reset"
+      },
+      {
+        "date": "2026-12-29",
+        "verdict": "degrade",
+        "variant": "v2",
+        "holdoutLift": -0.018,
+        "holdoutGames": 93,
+        "event": "reset"
       }
     ]
   },
@@ -45,6 +53,14 @@
         "holdoutLift": -0.023,
         "holdoutGames": 19,
         "event": "none"
+      },
+      {
+        "date": "2026-12-29",
+        "verdict": "insufficient",
+        "variant": "v2",
+        "holdoutLift": 0.011,
+        "holdoutGames": 21,
+        "event": "none"
       }
     ]
   },
@@ -68,6 +84,14 @@
         "variant": "v1",
         "holdoutLift": -0.081,
         "holdoutGames": 77,
+        "event": "reset"
+      },
+      {
+        "date": "2026-12-29",
+        "verdict": "degrade",
+        "variant": "v2",
+        "holdoutLift": -0.007,
+        "holdoutGames": 64,
         "event": "reset"
       }
     ]
