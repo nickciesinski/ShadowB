@@ -1,11 +1,11 @@
 name: X Bot — post picks and results to Twitter
 
-# ~8:30 PM PT: a Claude scheduled task chooses tomorrow's pick of the day
-#   (NFL > NBA > MLB > NHL) and writes a supporting fact into x_post_drafts
-#   (no API cost). 9-10 PM PT: Claude (API) writes the tweet body from that
-#   fact and this posts it under the 30-day record; with no fact it posts the
-#   pick with a plain line and makes no Claude call.
-# Monday 8 AM PT run rebuilds the weekly pick rules. The
+# 7:53 AM PT: a Claude scheduled task chooses TODAY's pick of the day
+#   (NFL > NBA > MLB > NHL) and writes a supporting fact into x_post_drafts.
+# ~9 AM PT (Vercel Cron, 9:00-9:59): Claude writes the tweet body from that
+#   fact and this posts it under the 30-day record, which by then includes
+#   last night's graded games. Mondays it rebuilds the weekly rules first.
+#   (Moved from 9 PM on 2026-12-30 at Nick's request.) The
 # "posted picks" Google Sheet is updated by a Claude scheduled task at midnight. Recap replies and reply drafts are
 # off for now (Nick, 2026-12-27) but still runnable by mode.
 # See scripts/x-bot.js.
@@ -17,7 +17,7 @@ name: X Bot — post picks and results to Twitter
 #      To pause posting, set the repo variable X_BOT_LIVE=0.
 #
 # No `schedule:` on purpose (GitHub's cron lags hours on this repo). Vercel Cron
-# starts it through /api/cron/slate at 9 PM and 8 AM PT (web/vercel.json),
+# starts it through /api/cron/slate at 9 AM PT (web/vercel.json),
 # which runs it with mode=auto.
 on:
   workflow_dispatch:

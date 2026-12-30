@@ -86,20 +86,12 @@
       "schedule": "0 17 * * *"
     },
     {
-      "path": "/api/cron/slate?workflow=x-bot.yml&ptHour=21",
-      "schedule": "0 4 * * *"
-    },
-    {
-      "path": "/api/cron/slate?workflow=x-bot.yml&ptHour=21",
-      "schedule": "0 5 * * *"
-    },
-    {
-      "path": "/api/cron/slate?workflow=x-bot.yml&ptHour=8",
-      "schedule": "0 15 * * *"
-    },
-    {
-      "path": "/api/cron/slate?workflow=x-bot.yml&ptHour=8",
+      "path": "/api/cron/slate?workflow=x-bot.yml&ptHour=9",
       "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/cron/slate?workflow=x-bot.yml&ptHour=9",
+      "schedule": "0 17 * * *"
     }
   ]
 }

@@ -175,7 +175,7 @@ async function loadDraft(date) {
 // then stake, then confidence) and saves it with its fact. This mode does the
 // choosing alone, by hand, e.g. to check what the task should pick.
 async function modeChoose() {
-  const date = args.date || ptDate(1);
+  const date = args.date || ptDate(0);
   const existing = await loadDraft(date);
   if (existing && existing.pick_id) { console.log(`[x-bot] ${date} pick already chosen: ${existing.pick_id}`); return existing; }
   const rules = await getRules(mondayOf(date));
@@ -188,11 +188,11 @@ async function modeChoose() {
   return { slate_date: date, pick_id: pick.pick_id };
 }
 
-// 9-10 PM PT: post the pick of the day, with the fact if one is ready and clean.
+// ~9 AM PT: post today's pick of the day, with the fact if one is ready and clean.
 // No Claude API calls (Nick, 2026-12-27): the fact and line come from the
 // scheduled task; without them the post uses a plain line.
 async function modeCard() {
-  const date = args.date || ptDate(1);
+  const date = args.date || ptDate(0);
   if (LIVE) {
     const existing = await q(sb().from('x_posts').select('tweet_id').eq('kind', 'card').eq('slate_date', date).limit(1));
     if (existing.length) { console.log(`[x-bot] ${date} already posted (${existing[0].tweet_id}); skipping`); return; }
@@ -403,15 +403,19 @@ async function modeSheet() {
 // Pacific hour: evening = tonight's card, morning = recap (+ new rules on
 // Mondays). Reply drafts run both times; they only email Nick.
 async function modeAuto() {
-  // 2026-12-27 (Nick): one picks post a night, ~9:30 PM PT. No morning recap
-  // reply and no reply drafts for now (modes still exist: --mode=recap|replies).
+  // 2026-12-30 (Nick: "Move it to 9 AM"): one pick-of-the-day post at ~9 AM PT
+  // for TODAY's slate, so the 30-day record includes last night's graded
+  // results. The evening run is gone; any run outside the morning does nothing.
+  // The fact task here writes today's x_post_drafts row at 7:53 AM PT.
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
   const dow = new Date(`${ptDate(0)}T12:00:00Z`).getUTCDay();
   const steps = [];
-  if (hour >= 20 || hour <= 1) steps.push(modeCard);
-  else if (hour >= 6 && hour <= 11 && dow === 1) steps.push(modeRules);
-  // The posted-picks Google Sheet is kept by a Claude scheduled task at
-  // midnight PT (Nick, 2026-12-27), not here. --mode=sheet still works by hand.
+  if (hour >= 8 && hour <= 11) {
+    if (dow === 1) steps.push(modeRules);
+    steps.push(modeCard);
+  } else {
+    console.log(`[x-bot] ${hour}:00 PT is outside the 9 AM posting window; nothing to do`);
+  }
   for (const step of steps) {
     try { await step(); } catch (e) { console.error(`[x-bot] ${step.name} failed: ${e.message}`); process.exitCode = 1; }
   }
