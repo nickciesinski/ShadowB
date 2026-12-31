@@ -210,6 +210,19 @@ async function modeCard() {
   if (!pick) { console.log(`[x-bot] ${date}: no eligible pick among ${slate.length} approved; no post`); return; }
 
   const line = fmt.pickLine(pick);
+  // 2026-12-31: a one-off post of text Nick approved word for word (the Dec 31
+  // catch-up). No Claude call; the text goes out exactly as approved.
+  const approved = (process.env.X_BOT_TEXT || '').trim();
+  if (approved) {
+    if (!fmt.fits(approved)) throw new Error('approved text is over 280');
+    console.log(`\n----- APPROVED TEXT (${fmt.weightedLength(approved)}/280) -----\n${approved}\n---------------------------\n`);
+    if (!LIVE) { console.log('[x-bot] DRY RUN: not posted'); return; }
+    const posted = await x.postTweet(approved);
+    const cost = { x_post_usd: X_POST_USD, claude_usd: 0, claude_calls: [], total_usd: X_POST_USD };
+    await q(sb().from('x_posts').insert({ kind: 'card', slate_date: date, tweet_id: posted.id, pick_ids: [pick.pick_id], body: approved, rules_week: mondayOf(date), cost }).select('id'));
+    console.log(`[x-bot] posted ${posted.id} (approved text)`);
+    return;
+  }
   const check = draft ? voice.checkDraft(draft) : { ok: false, reason: 'no fact written yet' };
   const rec30 = await thirtyDayRecord(date);
   const recordLine = fmt.thirtyDayLine(rec30);

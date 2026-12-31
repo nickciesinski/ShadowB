@@ -34,6 +34,10 @@ on:
         description: 'Force a dry run even if X_BOT_LIVE=1'
         required: false
         default: 'false'
+      text:
+        description: 'card only: post exactly this approved tweet text (one-off catch-up posts)'
+        required: false
+        default: ''
 
 concurrency:
   group: x-bot
@@ -55,6 +59,7 @@ jobs:
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           node scripts/x-bot.js $ARGS
         env:
+          X_BOT_TEXT: ${{ inputs.text }}
           X_BOT_LIVE: ${{ vars.X_BOT_LIVE || '1' }}  # live since 2026-12-27 (Nick said yes); set repo variable X_BOT_LIVE=0 to pause
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
