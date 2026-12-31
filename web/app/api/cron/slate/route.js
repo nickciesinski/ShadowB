@@ -74,7 +74,10 @@ export async function GET(request) {
     Authorization: `Bearer ${token}`,
     'X-GitHub-Api-Version': '2022-11-28',
   };
-  try {
+  // 2026-12-31 — x-bot.yml is exempt: a hand-run test of the bot (a dry run)
+  // within 90 min of the 9 AM post made this check skip the real post that day.
+  // The bot itself never posts twice for a date (it checks x_posts first).
+  if (workflow !== 'x-bot.yml') try {
     const since = new Date(Date.now() - 90 * 60e3).toISOString().replace(/\.\d+Z$/, 'Z');
     const r = await fetch(
       `https://api.github.com/repos/${repo}/actions/workflows/${workflow}/runs?created=%3E%3D${since}&per_page=1`,
