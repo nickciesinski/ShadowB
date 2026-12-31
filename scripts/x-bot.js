@@ -38,7 +38,7 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => {
 const LIVE = process.env.X_BOT_LIVE === '1' && !args['dry-run'];
 const fixture = args.fixture ? JSON.parse(fs.readFileSync(args.fixture, 'utf8')) : null;
 
-const PICK_COLS = 'pick_id, league, date, game_date, game, away_team, home_team, market, pick, selection, line, odds, final_units, confidence, approval_status, pick_purpose, tradeable, locked_at, commence_time, start_time, result, status, clv_beat_close';
+const PICK_COLS = 'pick_id, league, date, game_date, game, away_team, home_team, market, pick, selection, line, odds, final_units, unit_return, confidence, approval_status, pick_purpose, tradeable, locked_at, commence_time, start_time, result, status, clv_beat_close';
 
 function ptDate(offsetDays = 0, now = new Date()) {
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -211,7 +211,9 @@ async function modeCard() {
 
   const line = fmt.pickLine(pick);
   const check = draft ? voice.checkDraft(draft) : { ok: false, reason: 'no fact written yet' };
-  const recordLine = fmt.thirtyDayLine(await thirtyDayRecord(date));
+  const rec30 = await thirtyDayRecord(date);
+  const recordLine = fmt.thirtyDayLine(rec30);
+  console.log(`[x-bot] last 30: ${rec30.w}-${rec30.l}-${rec30.p}, ${rec30.modelUnits}u at the model's stakes (${rec30.pending} pending)`);
   let body;
   if (check.ok) {
     // Only Claude API call in the bot: turn the free, checked fact into the tweet body.
@@ -222,12 +224,12 @@ async function modeCard() {
     body = voice.pickTemplate(date);
     console.log(`[x-bot] fact: not used (${check.reason}); plain line, no Claude call`);
   }
-  let text = fmt.buildPickOfDayText({ recordLine, line, body });
+  let text = fmt.buildPickOfDayText({ recordLine, line: fmt.playLine(line), body });
   if (!fmt.fits(text)) {
     console.log('[x-bot] over 280; posting without the fact');
-    text = fmt.buildPickOfDayText({ recordLine, line, body: voice.pickTemplate(date) });
+    text = fmt.buildPickOfDayText({ recordLine, line: fmt.playLine(line), body: voice.pickTemplate(date) });
   }
-  console.log(`\n----- PICK OF THE DAY (${fmt.weightedLength(text)}/280) -----\n${text}\n---------------------------\n`);
+  console.log(`\n----- PLAY OF THE DAY (${fmt.weightedLength(text)}/280) -----\n${text}\n---------------------------\n`);
   if (!LIVE) { console.log('[x-bot] DRY RUN: not posted'); return; }
   const posted = await x.postTweet(text);
   const claude = voice.takeUsage();

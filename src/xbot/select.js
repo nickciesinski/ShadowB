@@ -166,17 +166,28 @@ function pickOfDay(slate, rules, now = Date.now()) {
 }
 
 /** Record over graded posted picks: { w, l, p, units, pending }. */
+// Units won or lost at the stake the model put on the pick (Nick, 2026-12-31:
+// tweet shows "x-y over last 30, -.67units"). Uses the model's own graded
+// unit_return; if that is missing, stake (final_units) times the odds payout.
+function modelUnits(r) {
+  const ur = Number(r.unit_return);
+  if (r.unit_return !== null && r.unit_return !== undefined && Number.isFinite(ur)) return ur;
+  const stake = Number(r.final_units);
+  return Number.isFinite(stake) ? stake * flatUnits(r.result, r.odds) : 0;
+}
 function record(rows) {
-  const out = { w: 0, l: 0, p: 0, units: 0, pending: 0 };
+  const out = { w: 0, l: 0, p: 0, units: 0, modelUnits: 0, pending: 0 };
   for (const r of rows) {
     if (r.result === 'W') out.w += 1;
     else if (r.result === 'L') out.l += 1;
     else if (r.result === 'P') out.p += 1;
     else { out.pending += 1; continue; }
     out.units += flatUnits(r.result, r.odds);
+    out.modelUnits += modelUnits(r);
   }
   out.units = Math.round(out.units * 100) / 100;
+  out.modelUnits = Math.round(out.modelUnits * 100) / 100;
   return out;
 }
 
-module.exports = { LEAGUE_PRIORITY, pickOfDay, DEFAULTS, confBand, segmentKey, flatUnits, aggregateSegments, buildWeeklyRules, pickCard, record };
+module.exports = { modelUnits, LEAGUE_PRIORITY, pickOfDay, DEFAULTS, confBand, segmentKey, flatUnits, aggregateSegments, buildWeeklyRules, pickCard, record };

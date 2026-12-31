@@ -107,7 +107,7 @@ test('drafted fact is checked before it goes out', () => {
 
 test('pick of the day text starts with the 30-day record', () => {
   const rec = select.record([{ result: 'W', odds: -110 }, { result: 'L', odds: -110 }, { result: 'P', odds: -110 }, { result: 'W', odds: 120 }, { result: null }]);
-  assert.strictEqual(fmt.thirtyDayLine(rec), '2-1 over past 30');
+  assert.strictEqual(fmt.thirtyDayLine(rec), '2-1 over last 30, 0units');
   const t = fmt.buildPickOfDayText({ recordLine: '2-1 over past 30', line: 'NFL Raiders ML (-157)', body: 'Fact. Line.' });
   assert.strictEqual(t, '2-1 over past 30\n\nNFL Raiders ML (-157)\n\nFact. Line.');
 });
@@ -126,4 +126,14 @@ test('Claude usage is priced per call', () => {
   assert.strictEqual(u.length, 1);
   assert.strictEqual(u[0].usd, 0.014); // 1000*$4/M + 500*$20/M
   assert.strictEqual(voice.takeUsage().length, 0);
+});
+
+test('30-day line shows units at the model stakes', () => {
+  // Dec 28 Lions W (0.33u at -115, graded +0.29) and Dec 29 Thunder L (0.2u).
+  const rec = select.record([{ result: 'W', odds: -115, final_units: 0.33, unit_return: 0.29 }, { result: 'L', odds: -105, final_units: 0.2, unit_return: null }, { result: null, final_units: 0.09 }]);
+  assert.strictEqual(rec.modelUnits, 0.09);
+  assert.strictEqual(fmt.thirtyDayLine(rec), '1-1 over last 30, +.09units');
+  assert.strictEqual(fmt.unitsText(-0.67), '-.67units');
+  assert.strictEqual(fmt.unitsText(1.5), '+1.50units');
+  assert.strictEqual(fmt.playLine('NHL Oilers ML (-120)'), 'Play of the day: NHL Oilers ML (-120)');
 });
