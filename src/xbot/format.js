@@ -94,14 +94,14 @@ function buildPickOfDayText({ recordLine, line, body }) {
 }
 
 /** "x-y over past 30" — wins and losses only; pushes and pending don't count. */
-// Nick, 2026-12-31: "1-1 over last 30, -.67units" (units at the model's stakes).
+// Nick, 2026-12-31: "1-1 over last 30, -.67units", one unit per pick (flat), same as the sheet.
 function unitsText(u) {
   const n = Math.round(Number(u || 0) * 100) / 100;
   if (n === 0) return '0units';
   const abs = Math.abs(n).toFixed(2).replace(/^0(?=\.)/, '');
   return `${n > 0 ? '+' : '-'}${abs}units`;
 }
-function thirtyDayLine(rec) { return `${rec.w}-${rec.l} over last 30, ${unitsText(rec.modelUnits)}`; }
+function thirtyDayLine(rec) { return `${rec.w}-${rec.l} over last 30, ${unitsText(rec.units)}`; }
 // Nick, 2026-12-31: the tweet calls it the play of the day.
 function playLine(line) { return `Play of the day: ${line}`; }
 
