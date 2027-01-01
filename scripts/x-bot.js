@@ -146,6 +146,11 @@ async function thirtyDayRecord(date) {
   return select.record(picks.filter((p) => (p.game_date || '') >= from.toISOString().slice(0, 10) && (p.game_date || '') < date));
 }
 
+async function lastPostedPick(date) {
+  const prev = (await cardsSince()).filter((c) => c.slate_date < date && c.pick_ids && c.pick_ids.length).pop();
+  if (!prev) return null;
+  return (await loadPicksById(prev.pick_ids))[0] || null;
+}
 async function cardsSince() {
   if (fixture) return fixture.cards || [];
   return q(sb().from('x_posts').select('slate_date, tweet_id, pick_ids, created_at').eq('kind', 'card').order('slate_date'));
@@ -227,21 +232,26 @@ async function modeCard() {
   const rec30 = await thirtyDayRecord(date);
   const recordLine = fmt.thirtyDayLine(rec30);
   console.log(`[x-bot] last 30: ${rec30.w}-${rec30.l}-${rec30.p}, ${rec30.modelUnits}u at the model's stakes (${rec30.pending} pending)`);
+  const lastLine = fmt.lastResultLine(await lastPostedPick(date), date);
+  const playLine = fmt.playLine(line);
+  // Room left for the body once the record, last result and play line are set.
+  const maxLen = Math.min(200, 280 - fmt.weightedLength(fmt.buildPickOfDayText({ recordLine, lastLine, line: playLine, body: '' })) - 2);
   let body;
   if (check.ok) {
     // Only Claude API call in the bot: turn the free, checked fact into the tweet body.
-    const composed = await voice.composeBody({ fact: draft.fact.trim(), line: draft.line && draft.line.trim(), pickLine: line, record: recordLine, examples: await voiceExamples(), date });
+    const composed = await voice.composeBody({ fact: draft.fact.trim(), line: draft.line && draft.line.trim(), pickLine: line, record: recordLine, examples: await voiceExamples(), date, maxLen });
     body = composed.body;
     console.log(`[x-bot] fact: used (${draft.fact_source || 'no source noted'}); body by ${composed.source}`);
   } else {
     body = voice.pickTemplate(date);
     console.log(`[x-bot] fact: not used (${check.reason}); plain line, no Claude call`);
   }
-  let text = fmt.buildPickOfDayText({ recordLine, line: fmt.playLine(line), body });
+  let text = fmt.buildPickOfDayText({ recordLine, lastLine, line: playLine, body: fmt.withQuestion(body, date) });
   if (!fmt.fits(text)) {
     console.log('[x-bot] over 280; posting without the fact');
-    text = fmt.buildPickOfDayText({ recordLine, line: fmt.playLine(line), body: voice.pickTemplate(date) });
+    text = fmt.buildPickOfDayText({ recordLine, lastLine, line: playLine, body: fmt.withQuestion(voice.pickTemplate(date), date) });
   }
+  if (!fmt.fits(text)) text = fmt.buildPickOfDayText({ recordLine, line: playLine, body: fmt.withQuestion(voice.pickTemplate(date), date) });
   console.log(`\n----- PLAY OF THE DAY (${fmt.weightedLength(text)}/280) -----\n${text}\n---------------------------\n`);
   if (!LIVE) { console.log('[x-bot] DRY RUN: not posted'); return; }
   const posted = await x.postTweet(text);

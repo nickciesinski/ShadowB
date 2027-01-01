@@ -137,3 +137,14 @@ test('30-day line shows flat 1-unit results', () => {
   assert.strictEqual(fmt.unitsText(1.5), '+1.50units');
   assert.strictEqual(fmt.playLine('NHL Oilers ML (-120)'), 'Play of the day: NHL Oilers ML (-120)');
 });
+
+test('last result line and ending question', () => {
+  const row = { league: 'NHL', market: 'moneyline', pick: 'San Jose Sharks', home_team: 'San Jose Sharks', away_team: 'Vegas Golden Knights', odds: 110, result: 'L', game_date: '2027-01-01' };
+  assert.strictEqual(fmt.lastResultLine(row, '2027-01-02'), 'Last night: Sharks ML \u274C');
+  assert.strictEqual(fmt.lastResultLine({ ...row, result: 'W', game_date: '2026-12-30' }, '2027-01-02'), 'Last play: Sharks ML \u2705');
+  assert.strictEqual(fmt.lastResultLine({ ...row, result: null }, '2027-01-02'), null);
+  assert.strictEqual(fmt.withQuestion('Fine. Tail or fade?', '2027-01-02'), 'Fine. Tail or fade?');
+  assert.ok(/\?$/.test(fmt.withQuestion('Fine.', '2027-01-02')));
+  const t = fmt.buildPickOfDayText({ recordLine: '2-2 over last 30, -.30units', lastLine: 'Last night: Sharks ML \u274C', line: 'Play of the day: NFL Bengals -11 (-114)', body: 'Fact. Tail or fade?' });
+  assert.strictEqual(t, '2-2 over last 30, -.30units\nLast night: Sharks ML \u274C\n\nPlay of the day: NFL Bengals -11 (-114)\n\nFact. Tail or fade?');
+});

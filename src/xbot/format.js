@@ -87,13 +87,32 @@ function buildCardText({ intro, lines, outro }) {
 }
 
 /** Pick-of-the-day post: 30-day record, the pick, then the body (fact + attitude). */
-function buildPickOfDayText({ recordLine, line, body }) {
-  return [recordLine, '', line, '', body]
+function buildPickOfDayText({ recordLine, lastLine, line, body }) {
+  const top = [recordLine, lastLine].filter(Boolean).join('\n');
+  return [top, '', line, '', body]
     .filter((x) => x !== undefined && x !== null && x !== false)
     .join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+// Nick, 2027-01-01: show the previous posted play's result under the record.
+const MARK = { W: '\u2705', L: '\u274C', P: 'push' };
+function lastResultLine(row, date) {
+  if (!row || !MARK[row.result]) return null;
+  const y = new Date(`${date}T12:00:00Z`); y.setUTCDate(y.getUTCDate() - 1);
+  const label = row.game_date === y.toISOString().slice(0, 10) ? 'Last night' : 'Last play';
+  const short = pickLine(row).replace(/^[A-Z]{2,4} /, '').replace(/ \([^)]*\)$/, '');
+  return `${label}: ${short} ${MARK[row.result]}`;
+}
+// Nick, 2027-01-01: every tweet ends with a short question to draw replies.
+const ENDING_QUESTIONS = ['Tail or fade?', 'Who\'s fading this?', 'You on it or against it?', 'Tail or fade? Be honest.'];
+function endingQuestion(date) {
+  const n = Number(String(date || '').replace(/\D/g, '')) || 0;
+  return ENDING_QUESTIONS[n % ENDING_QUESTIONS.length];
+}
+function withQuestion(body, date) {
+  const b = String(body || '').trim();
+  return /\?\s*$/.test(b) ? b : `${b} ${endingQuestion(date)}`.trim();
+}
 
-/** "x-y over past 30" — wins and losses only; pushes and pending don't count. */
 // Nick, 2026-12-31: "1-1 over last 30, -.67units", one unit per pick (flat), same as the sheet.
 function unitsText(u) {
   const n = Math.round(Number(u || 0) * 100) / 100;
@@ -112,4 +131,4 @@ function buildRecapText({ intro, graded, rec, since }) {
 }
 
 module.exports = { FOOTER, nickname, fmtOdds, fmtLine, pickLine, resultMark, fmtUnits, fmtRecord,
-  weightedLength, fits, buildCardText, buildPickOfDayText, thirtyDayLine, unitsText, playLine, buildRecapText };
+  weightedLength, fits, buildCardText, buildPickOfDayText, thirtyDayLine, lastResultLine, endingQuestion, withQuestion, unitsText, playLine, buildRecapText };
