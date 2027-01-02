@@ -102,6 +102,19 @@ function fmtOdds(o) {
   return n > 0 ? `+${n}` : `${n}`;
 }
 
+// Spread picks are stored as just the team; the number is in `line` (from the
+// picked team's side). Show both: "Denver Nuggets -4.5". Soccer is the other way
+// round: its spreads carry the number but its totals are a bare "Over". So add
+// the number to either market, and never twice.
+function fmtPick(p) {
+  const pick = String(p.pick || '');
+  if (!['spread', 'total'].includes(p.market) || p.line == null || String(p.line).trim() === '') return pick;
+  const n = Number(p.line);
+  if (!Number.isFinite(n) || /\s[+-]?\d+(\.\d+)?$/.test(pick)) return pick;
+  if (p.market === 'total') return `${pick} ${n}`;
+  return `${pick} ${n === 0 ? 'PK' : n > 0 ? `+${n}` : n}`;
+}
+
 function fmtUnits(u) {
   const n = Number(u);
   if (!Number.isFinite(n)) return '';
@@ -193,7 +206,7 @@ function buildHtml(dateStr, rows, appCheck) {
         const confStyle = Number(p.confidence) >= 8 ? 'color:#27ae60;font-weight:bold;' : '';
         body += `<tr style="${rowBg}">`
           + `<td style="padding:5px 6px;border-bottom:1px solid #eee;">${esc(p.market)}</td>`
-          + `<td style="padding:5px 6px;border-bottom:1px solid #eee;"><strong>${esc(p.pick)}</strong></td>`
+          + `<td style="padding:5px 6px;border-bottom:1px solid #eee;"><strong>${esc(fmtPick(p))}</strong></td>`
           + `<td style="padding:5px 6px;border-bottom:1px solid #eee;text-align:right;">${fmtOdds(p.odds)}${p.placed_book ? `<br><span style="font-size:11px;color:#888;">${esc(fmtBook(p.placed_book))}</span>` : ''}</td>`
           + `<td style="padding:5px 6px;border-bottom:1px solid #eee;text-align:right;${novigCents ? 'font-weight:bold;color:#0f3460;' : 'color:#bbb;'}">${novigCents ? `${novigCents}\u00A2` : '&mdash;'}</td>`
           + `<td style="padding:5px 6px;border-bottom:1px solid #eee;text-align:right;">${fmtUnits(p.final_units)}</td>`
